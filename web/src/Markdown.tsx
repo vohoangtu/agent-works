@@ -2,6 +2,9 @@ import { Children, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+import { Diagram } from './Diagram.tsx';
+import { diagramSource, drawable } from './diagram.ts';
+
 /** Marks each `YC-n` code in plain text as a small code chip, as in the approved demo. */
 export function withCodes(children: ReactNode): ReactNode {
   return Children.map(children, (child) => {
@@ -32,14 +35,25 @@ const COMPONENTS: Components = {
   strong: ({ children }) => <strong>{withCodes(children)}</strong>,
 };
 
-/** Model output is untrusted: raw HTML is never rendered and remote images are dropped. */
-export function Markdown({ text }: { text: string }) {
+const WITH_DIAGRAMS: Components = {
+  ...COMPONENTS,
+  pre: ({ children }) => {
+    const code = diagramSource(children);
+    return code !== null && drawable(code) ? <Diagram code={code} /> : <pre>{children}</pre>;
+  },
+};
+
+/**
+ * Model output is untrusted: raw HTML is never rendered and remote images are dropped.
+ * `diagrams` draws Mermaid blocks, which only documents have.
+ */
+export function Markdown({ text, diagrams = false }: { text: string; diagrams?: boolean }) {
   return (
     <div className="markdown">
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         disallowedElements={['img']}
-        components={COMPONENTS}
+        components={diagrams ? WITH_DIAGRAMS : COMPONENTS}
       >
         {text}
       </ReactMarkdown>

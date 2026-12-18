@@ -146,7 +146,10 @@ Một mình chủ dự án dùng, trên web. Bạn tạo một **hồ sơ tư v�
    - *Nạp:* bài đã duyệt được ghi vào `core_values` trong `profile.json` của đúng agent khi chạy; bản chụp của từng lượt giữ lại bài đã dùng. Bài học không tăng phiên bản persona.
    - *Mẫu đội:* "Chép vào Mẫu đội" đưa bài đã duyệt vào mẫu (bảng `template_lessons`); hồ sơ mới nhận sẵn ở trạng thái đã duyệt. Màn Mẫu liệt kê và gỡ được.
    - *Đã kiểm tra:* kiểm thử tự động với CLI giả; trên Studio đang chạy với Claude `haiku` thật trên hai hồ sơ thử: rút, sửa rồi duyệt, từ chối, chép vào mẫu, hồ sơ mới nhận bài từ mẫu, lượt sau của agent chiến lược có bài học còn agent phân tích thì không. Màn Đội và Mẫu ở 375px và desktop, sáng và tối. Đã xóa hồ sơ thử và bài học thử. Phần đưa bài đã từ chối vào ngữ cảnh mới chỉ kiểm bằng CLI giả.
-2. **Xuất tài liệu:** HTML, PDF hoặc Word; sơ đồ quy trình trong bản phân tích.
+2. **Xuất tài liệu:** HTML, PDF hoặc Word. Bỏ qua theo yêu cầu của bạn (2026-12-18). ~~Sơ đồ quy trình trong bản phân tích~~ xong (2026-12-18):
+   - Bản phân tích có khối ```` ```mermaid ```` ở hai mục quy trình khi đủ thông tin. Studio chỉ nhận `flowchart`/`graph` đã đóng khối, tối đa 4.000 byte, không có `click` hay `%%{ }%%`.
+   - Màn Tài liệu vẽ sơ đồ thành ảnh `data:` nên giữ nguyên CSP; thư viện Mermaid chỉ tải khi có sơ đồ; khối không đọc được thì hiện nguyên văn.
+   - Đã kiểm tra: kiểm thử tự động; một hồ sơ Tư vấn với Claude `haiku` thật (hai sơ đồ, Reviewer chấm Đạt); Chrome ở 1440px sáng, tối và 375px.
 3. **Thông báo Telegram một chiều** khi có bước chờ bạn. Để sau theo yêu cầu của bạn (2026-12-18).
 4. **Đội khác:** ~~Marketing, Social~~ xong (CN-57, 2026-12-18):
    - *Đội là gì:* mỗi đội có Intake, các vai viết riêng và Reviewer. Tư vấn: Phân tích, Chiến lược. Marketing: Thị trường, Chiến dịch. Social: Thị trường, Kênh nội dung. Đội khai báo trong `server/src/teams.rs`; ba mẫu tài liệu mới `thi-truong`, `chien-dich`, `kenh-noi-dung`.

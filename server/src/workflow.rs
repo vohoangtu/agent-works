@@ -108,7 +108,10 @@ const ANALYSIS: Template = Template {
     ],
     choices: None,
     guidance: "So sánh quy trình hiện tại với quy trình mong muốn. Mục Truy vết YC cho biết mỗi \
-               mã được trả lời ở đâu.",
+               mã được trả lời ở đâu. Trong Quy trình hiện tại và Quy trình mong muốn, sau lời \
+               văn thêm một sơ đồ trong khối ```mermaid bắt đầu bằng `flowchart TD`, tối đa 15 ô, \
+               nhãn ô đặt trong ngoặc kép như A[\"Nhận đơn\"], không dùng click hay %%{ }%%. \
+               Chưa đủ thông tin thì bỏ sơ đồ, không bịa bước.",
 };
 
 const STRATEGY: Template = Template {
@@ -193,6 +196,7 @@ const CHANNEL: Template = Template {
 const CONFIRMED_FILE: &str = "yeu-cau-da-xac-nhan.md";
 const FEEDBACK_FILE: &str = "nhan-xet.md";
 const MAX_DOCUMENT: usize = 512 * 1024;
+const MAX_DIAGRAM: usize = 4_000;
 const MAX_NOTE: usize = 4_000;
 const MAX_EXTRA_SECTIONS: usize = 8;
 const MAX_SECTION_CHARS: usize = 80;
@@ -985,6 +989,60 @@ fn check_document(
         .collect();
     if !missing.is_empty() {
         return Err(format!("Tài liệu chưa nhắc tới: {}.", missing.join(", ")));
+    }
+    if template.name == ANALYSIS.name {
+        check_diagrams(content)?;
+    }
+    Ok(())
+}
+
+/// Every Mermaid block of an analysis must be a closed, small flowchart with no settings or
+/// click actions of its own: the web app draws what an agent wrote.
+fn check_diagrams(content: &str) -> std::result::Result<(), String> {
+    let mut lines = content.lines();
+    while let Some(line) = lines.next() {
+        let line = line.trim_start();
+        let Some(mark) = ["```", "~~~"]
+            .into_iter()
+            .find(|mark| line.starts_with(mark))
+        else {
+            continue;
+        };
+        let info = line.trim_start_matches(&mark[..1]);
+        let diagram = info.split_whitespace().next() == Some("mermaid");
+        let fence = &line[..line.len() - info.len()];
+        let mut body = Vec::new();
+        let mut closed = false;
+        for inner in lines.by_ref() {
+            let end = inner.trim();
+            if end.starts_with(fence) && end.trim_start_matches(&mark[..1]).is_empty() {
+                closed = true;
+                break;
+            }
+            body.push(inner.trim());
+        }
+        if !diagram {
+            continue;
+        }
+        if !closed {
+            return Err("Sơ đồ mermaid chưa đóng khối.".into());
+        }
+        let first = body.iter().find(|line| !line.is_empty());
+        if !first.is_some_and(|line| {
+            matches!(line.split_whitespace().next(), Some("flowchart" | "graph"))
+        }) {
+            return Err("Sơ đồ mermaid phải bắt đầu bằng flowchart hoặc graph.".into());
+        }
+        if body.iter().map(|line| line.len() + 1).sum::<usize>() > MAX_DIAGRAM {
+            return Err("Sơ đồ mermaid quá dài.".into());
+        }
+        let acts = body
+            .iter()
+            .flat_map(|line| line.split(';'))
+            .any(|statement| statement.split_whitespace().next() == Some("click"));
+        if acts || body.iter().any(|line| line.contains("%%{")) {
+            return Err("Sơ đồ mermaid không được có lệnh click hay chỉ thị %%{ }%%.".into());
+        }
     }
     Ok(())
 }
@@ -1811,6 +1869,37 @@ mod tests {
             reason.contains("YC-1.") && !reason.contains("YC-10"),
             "{reason}"
         );
+    }
+
+    #[test]
+    fn an_analysis_diagram_must_be_a_plain_flowchart() {
+        let with = |block: &str| {
+            let body = document(&ANALYSIS, "").replace(
+                "Quy trình mong muốn\nNội dung YC-1.\n",
+                &format!("Quy trình mong muốn\nNội dung YC-1.\n{block}\n"),
+            );
+            check_document(&ANALYSIS, &[], &body, &["YC-1"])
+        };
+        assert_eq!(
+            with("```mermaid\nflowchart TD\n  A[Nhận đơn] --> B\n```"),
+            Ok(())
+        );
+        assert_eq!(with("~~~mermaid\ngraph LR\n  A --> B\n~~~"), Ok(()));
+        // Other code blocks are not diagrams.
+        assert_eq!(with("```\nclick here\n```"), Ok(()));
+        for bad in [
+            "```mermaid\nflowchart TD\n  A --> B",
+            "```mermaid\n```",
+            "```mermaid\nsequenceDiagram\n```",
+            "```mermaid\n%%{init: {\"securityLevel\": \"loose\"}}%%\nflowchart TD\n```",
+            "```mermaid\n---\nconfig:\n  theme: base\n---\nflowchart TD\n```",
+            "```mermaid\nflowchart TD\n  click A \"https://example.com\"\n```",
+            "```mermaid\nflowchart TD\n  A --> B; click A callback\n```",
+        ] {
+            assert!(with(bad).is_err(), "{bad}");
+        }
+        let huge = format!("```mermaid\nflowchart TD\n{}```", "  A --> B\n".repeat(600));
+        assert!(with(&huge).is_err());
     }
 
     #[test]

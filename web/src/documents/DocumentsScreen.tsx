@@ -476,7 +476,7 @@ function Reading({ content }: { content: string }) {
   return (
     <div className="doc-read">
       <article ref={body} className="prose">
-        <Markdown text={content} />
+        <Markdown text={content} diagrams />
       </article>
       <nav className="toc" aria-label="Mục lục">
         <h2>Mục lục</h2>

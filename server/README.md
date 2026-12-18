@@ -101,7 +101,7 @@ Sau khi xác nhận bản yêu cầu, một lần bấm **Chạy** tạo lần l
 | `POST` | `/cases/{case}/workflow/revise` | JSON gồm `step` và `note` (lý do, tối đa 4.000 ký tự) để viết lại bước đó. Cần `Idempotency-Key` |
 | `POST` | `/cases/{case}/workflow/decision` | JSON `{"accept": true}` chấp nhận hoặc `false` bỏ cả bộ tài liệu. Chỉ được khi mọi tài liệu đã mới nhất và không có lượt đang chạy |
 
-Mỗi bước là một lượt `agent-ctl run`, thời gian chờ gấp ba `STUDIO_TIMEOUT_SECONDS`. Agent đọc bản yêu cầu đã xác nhận và tài liệu của các bước đứng trước mà bước được chọn đọc (`inputs`) trong `conversation/<run>/` (chỉ đọc) cùng `inputs/`. Studio chỉ lưu tài liệu khi đủ mục bắt buộc, nhắc đủ mã `YC` và có 2 đến 3 phương án (bước chiến lược); sai thì bước cần bạn xử lý, lý do nằm trong `problem`. Xong một bước, bước kế tiếp tự vào hàng đợi. Dừng, lỗi, hết hạn mức hoặc bản yêu cầu đã xác nhận bị đổi giữa chừng đều làm quy trình đứng lại.
+Mỗi bước là một lượt `agent-ctl run`, thời gian chờ gấp ba `STUDIO_TIMEOUT_SECONDS`. Agent đọc bản yêu cầu đã xác nhận và tài liệu của các bước đứng trước mà bước được chọn đọc (`inputs`) trong `conversation/<run>/` (chỉ đọc) cùng `inputs/`. Studio chỉ lưu tài liệu khi đủ mục bắt buộc, nhắc đủ mã `YC`, có 2 đến 3 phương án (bước chiến lược) và, ở bước phân tích, mọi khối `mermaid` là lưu đồ nhỏ đã đóng khối, không có `click` hay `%%{ }%%`; sai thì bước cần bạn xử lý, lý do nằm trong `problem`. Xong một bước, bước kế tiếp tự vào hàng đợi. Dừng, lỗi, hết hạn mức hoặc bản yêu cầu đã xác nhận bị đổi giữa chừng đều làm quy trình đứng lại.
 
 ### Nghiệm thu
 

@@ -2826,3 +2826,11 @@ input[type='radio'] {
   font-size: 0.68rem;
   font-weight: 650;
 }
+
+/* A diagram in a document; wide ones shrink to the column. */
+.markdown img.diagram {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 12px auto;
+}

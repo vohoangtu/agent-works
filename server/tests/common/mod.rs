@@ -151,6 +151,22 @@ case "$goal" in
         ls "$sources" | grep -q '^thi-truong'
         set -- 'Mục tiêu và chỉ số' 'Kênh và định dạng' 'Trụ cột nội dung' 'Lịch đăng' \
           'Trả lời bình luận và tin nhắn' 'Đo lường và điều chỉnh' 'Truy vết YC' 'Câu hỏi mở' ;;
+      backlog.md|backlog-[0-9]*.md)
+        ls "$sources" | grep -q '^phan-tich'
+        set -- 'Mục tiêu sản phẩm và người dùng' 'Phạm vi bản đầu' 'Backlog' \
+          'User story và tiêu chí chấp nhận' 'Thứ tự phát hành' 'Truy vết YC' 'Câu hỏi mở' ;;
+      kien-truc.md|kien-truc-[0-9]*.md)
+        ls "$sources" | grep -q '^backlog'
+        set -- 'Bối cảnh và ràng buộc' 'Hiện trạng hệ thống' 'Các phương án' 'Đề xuất và lý do' \
+          'Kiến trúc đề xuất' 'Dữ liệu và tích hợp' 'Yêu cầu phi chức năng' 'Truy vết YC' 'Câu hỏi mở' ;;
+      thiet-ke-ky-thuat.md|thiet-ke-ky-thuat-[0-9]*.md)
+        ls "$sources" | grep -q '^kien-truc'
+        set -- 'Hiện trạng mã' 'Thành phần và trách nhiệm' 'Giao diện và mô hình dữ liệu' \
+          'Chia việc' 'Chiến lược kiểm thử' 'Triển khai và quay lui' 'Truy vết YC' 'Câu hỏi mở' ;;
+      ke-hoach-du-an.md|ke-hoach-du-an-[0-9]*.md)
+        ls "$sources" | grep -q '^thiet-ke-ky-thuat'
+        set -- 'Phạm vi và mục tiêu' 'Mốc và lịch' 'Nguồn lực và vai trò' 'Phụ thuộc' \
+          'Rủi ro và cách xử lý' 'Cách theo dõi' 'Truy vết YC' 'Câu hỏi mở' ;;
     esac
     for section do
       printf '## %s\nDựa trên %s\n' "$section" "$codes"
@@ -190,7 +206,8 @@ case "$goal" in
         first='{"passed":false,"reason":"Thiếu phương án rẻ."}'
       fi
       criteria="\"du_yeu_cau\":$first,\"nhat_quan\":$ok,\"khong_bia\":$ok,\"cau_hoi_mo\":$ok"
-      case "$kind" in strategy|campaign) criteria="$criteria,\"so_sanh\":$ok" ;; esac
+      case "$kind" in strategy|campaign|architecture) criteria="$criteria,\"so_sanh\":$ok" ;; esac
+      case "$kind" in architecture|design) criteria="$criteria,\"khop_ma\":$ok" ;; esac
       entries="$entries${entries:+,}{\"step\":\"$target\",\"criteria\":{$criteria}}"
     done
     printf '{"reviews":[%s]}\n' "$entries" >"$file"

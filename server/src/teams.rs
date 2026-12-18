@@ -33,6 +33,9 @@ pub(crate) struct Team {
     /// The document steps of the default workflow, in order. The first step of each kind is
     /// written by the role whose slot is the kind's step name.
     pub steps: &'static [Kind],
+    /// The steps the default workflow waits at, so the owner reads them before others build on
+    /// them.
+    pub pauses: &'static [Kind],
 }
 
 /// A team as the web shows it.
@@ -84,6 +87,7 @@ pub(crate) const TEAMS: &[Team] = &[
             REVIEWER_ROLE,
         ],
         steps: &[Kind::Analysis, Kind::Strategy],
+        pauses: &[],
     },
     Team {
         id: "marketing",
@@ -109,6 +113,7 @@ pub(crate) const TEAMS: &[Team] = &[
             REVIEWER_ROLE,
         ],
         steps: &[Kind::Market, Kind::Campaign],
+        pauses: &[],
     },
     Team {
         id: "social",
@@ -135,6 +140,55 @@ pub(crate) const TEAMS: &[Team] = &[
             REVIEWER_ROLE,
         ],
         steps: &[Kind::Market, Kind::Channel],
+        pauses: &[],
+    },
+    Team {
+        id: "phan-mem",
+        name: "Phần mềm",
+        description: "Phân tích, backlog, kiến trúc, thiết kế kỹ thuật và kế hoạch dự án; đọc mã \
+                      nếu có, không viết mã.",
+        roles: &[
+            INTAKE_ROLE,
+            Role {
+                slot: "analysis",
+                name: "Chuyên viên phân tích nghiệp vụ",
+                objective: "Phân tích tác nhân, quy trình, quy tắc nghiệp vụ, dữ liệu và ca sử dụng.",
+                instructions: "So sánh quy trình hiện tại với quy trình mong muốn. Dẫn mã YC-n hoặc tài liệu nguồn cho nhận định.",
+            },
+            Role {
+                slot: "backlog",
+                name: "Product Owner",
+                objective: "Biến yêu cầu thành backlog có thứ tự ưu tiên và tiêu chí chấp nhận.",
+                instructions: "Mỗi việc gắn với mã YC-n. Tách rõ phần làm ở bản đầu và phần để sau.",
+            },
+            Role {
+                slot: "architecture",
+                name: "Solution Architect",
+                objective: "So sánh các phương án kiến trúc và đề xuất một phương án có lý do.",
+                instructions: "Đọc mã nếu có. Nêu được mất, rủi ro và yêu cầu phi chức năng.",
+            },
+            Role {
+                slot: "design",
+                name: "Tech Lead",
+                objective: "Thiết kế thành phần, giao diện, dữ liệu và chia việc cho lập trình viên.",
+                instructions: "Bám kiến trúc đã đề xuất và backlog. Không viết mã, chỉ mô tả thiết kế.",
+            },
+            Role {
+                slot: "plan",
+                name: "Project Manager",
+                objective: "Lập kế hoạch mốc, nguồn lực, phụ thuộc và rủi ro.",
+                instructions: "Dựa trên bảng chia việc. Không hứa ngày khi chưa có cơ sở.",
+            },
+            REVIEWER_ROLE,
+        ],
+        steps: &[
+            Kind::Analysis,
+            Kind::Backlog,
+            Kind::Architecture,
+            Kind::Design,
+            Kind::Plan,
+        ],
+        pauses: &[Kind::Backlog, Kind::Architecture],
     },
 ];
 

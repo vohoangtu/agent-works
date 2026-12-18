@@ -54,10 +54,19 @@ const TRADE_OFFS: Criterion = Criterion {
     rule: "các phương án khác nhau thật, nêu rõ được mất và đề xuất có lý do.",
 };
 
+/// Asked only of documents that describe source code.
+const MATCHES_CODE: Criterion = Criterion {
+    id: "khop_ma",
+    title: "Khớp mã",
+    rule: "nhận định về mã có sẵn đúng với tệp được dẫn trong inputs/; không có mã thì không dẫn \
+           tệp.",
+};
+
 fn criteria(step: Step) -> impl Iterator<Item = &'static Criterion> {
     CRITERIA
         .iter()
         .chain(step.compares_choices().then_some(&TRADE_OFFS))
+        .chain(step.describes_code().then_some(&MATCHES_CODE))
 }
 
 /// A document version put before the reviewer.
@@ -252,22 +261,27 @@ pub(crate) fn feedback(db: &Connection, document: i64) -> Result<Option<String>>
 
 /// The goal of a reviewer run. `context` names the snapshot files it may read.
 pub(crate) fn goal(targets: &[(Step, String)], context: &[&str], codes: &[&str]) -> String {
-    let compared = targets
-        .iter()
-        .filter(|(step, _)| step.compares_choices())
-        .map(|(step, _)| step.name())
-        .collect::<Vec<_>>();
-    let trade_offs = if compared.is_empty() {
-        String::new()
-    } else {
-        format!(
-            "- {}: {} (chỉ chấm cho {}): {}\n",
-            TRADE_OFFS.id,
-            TRADE_OFFS.title,
-            compared.join(", "),
-            TRADE_OFFS.rule
-        )
+    // A criterion only some documents answer names them.
+    let only = |criterion: &Criterion, applies: fn(Step) -> bool| {
+        let steps: Vec<_> = targets
+            .iter()
+            .filter(|(step, _)| applies(*step))
+            .map(|(step, _)| step.name())
+            .collect();
+        if steps.is_empty() {
+            String::new()
+        } else {
+            format!(
+                "- {}: {} (chỉ chấm cho {}): {}\n",
+                criterion.id,
+                criterion.title,
+                steps.join(", "),
+                criterion.rule
+            )
+        }
     };
+    let trade_offs =
+        only(&TRADE_OFFS, Step::compares_choices) + &only(&MATCHES_CODE, Step::describes_code);
     let judged = targets
         .iter()
         .map(|(step, file)| format!("{} ({file})", step.name()))

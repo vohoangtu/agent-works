@@ -941,7 +941,7 @@ async fn other_teams_bring_their_own_roles_and_steps() {
         .iter()
         .map(|team| team["id"].as_str().unwrap())
         .collect();
-    assert_eq!(ids, ["tu-van", "marketing", "social"]);
+    assert_eq!(ids, ["tu-van", "marketing", "social", "phan-mem"]);
     assert_eq!(teams[2]["steps"], json!(["market", "channel"]));
 
     for (team, steps, file) in [
@@ -1083,4 +1083,95 @@ async fn a_reviewer_fix_of_a_paused_step_does_not_stop() {
         [3, 2, 1]
     );
     assert_eq!(held(&fixture, &studio, case).await, [false, false]);
+}
+
+const SOFTWARE_STEPS: [&str; 5] = ["analysis", "backlog", "architecture", "design", "plan"];
+
+async fn software_case(fixture: &Fixture, studio: &Studio) -> Uuid {
+    let body = json!({"name": "Phần mềm", "team": "phan-mem"});
+    let (code, case) = fixture
+        .call(studio, Method::POST, "/api/cases", Some(body))
+        .await;
+    assert_eq!(code, StatusCode::CREATED, "{case}");
+    let case = id(&case);
+    confirm(fixture, studio, case, 0, "").await;
+    case
+}
+
+/// The criteria the reviewer was held to for a step's newest document.
+async fn judged_by(fixture: &Fixture, studio: &Studio, case: Uuid, step: &str) -> Vec<String> {
+    documents(fixture, studio, case, step).await[0]["review"]["criteria"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|finding| finding["title"].as_str().unwrap().to_owned())
+        .collect()
+}
+
+#[tokio::test]
+async fn the_software_team_stops_twice_then_finishes() {
+    let fixture = Fixture::new();
+    let studio = fixture.open(15);
+    let case = software_case(&fixture, &studio).await;
+    let workflow = get(&fixture, &studio, format!("/api/cases/{case}/workflow")).await;
+    let shape: Vec<(&str, bool)> = workflow["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|step| {
+            (
+                step["step"].as_str().unwrap(),
+                step["pause"].as_bool().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        shape,
+        SOFTWARE_STEPS
+            .into_iter()
+            .zip([false, true, true, false, false])
+            .collect::<Vec<_>>()
+    );
+
+    run(&fixture, &studio, case, "mot", None).await;
+    assert_eq!(
+        settled(&fixture, &studio, case).await,
+        ["done", "done", "waiting", "waiting", "waiting"]
+    );
+    run(&fixture, &studio, case, "hai", None).await;
+    assert_eq!(
+        settled(&fixture, &studio, case).await,
+        ["done", "done", "done", "waiting", "waiting"]
+    );
+    run(&fixture, &studio, case, "ba", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["passed"; 5]);
+
+    let architecture = judged_by(&fixture, &studio, case, "architecture").await;
+    assert!(
+        architecture.contains(&"Khớp mã".to_owned()),
+        "{architecture:?}"
+    );
+    assert!(architecture.contains(&"So sánh được mất".to_owned()));
+    let design = judged_by(&fixture, &studio, case, "design").await;
+    assert!(design.contains(&"Khớp mã".to_owned()), "{design:?}");
+    let plan = judged_by(&fixture, &studio, case, "plan").await;
+    assert!(!plan.contains(&"Khớp mã".to_owned()), "{plan:?}");
+}
+
+#[tokio::test]
+async fn the_software_team_runs_through_without_pauses() {
+    let fixture = Fixture::new();
+    let studio = fixture.open(15);
+    let case = software_case(&fixture, &studio).await;
+    let agents = get(&fixture, &studio, format!("/api/cases/{case}/agents")).await;
+    let steps: Vec<Value> = SOFTWARE_STEPS
+        .iter()
+        .enumerate()
+        .map(|(index, step)| json!({"step": step, "agent_id": id(&agents[index + 1])}))
+        .collect();
+    let body = json!({"steps": steps, "reviewer_id": id(&agents[6])});
+    let (code, problem) = reshape(&fixture, &studio, case, body).await;
+    assert!(code.is_success(), "{problem}");
+    run(&fixture, &studio, case, "mot", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["passed"; 5]);
 }

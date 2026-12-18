@@ -37,6 +37,10 @@ pub enum Kind {
     Campaign,
     /// A channel and content plan (Social).
     Channel,
+    Backlog,
+    Architecture,
+    Design,
+    Plan,
 }
 
 /// A document step of a case's workflow: its template, and which of the case's steps with
@@ -71,6 +75,10 @@ struct Template {
     sections: &'static [&'static str],
     /// The section that must compare 2 to 3 choices, each under its own `### ` heading.
     choices: Option<&'static str>,
+    /// The guidance asks for Mermaid flowcharts, which are then checked.
+    diagrams: bool,
+    /// The document describes source code, so the reviewer checks it against the files.
+    code: bool,
     guidance: &'static str,
 }
 
@@ -107,6 +115,8 @@ const ANALYSIS: Template = Template {
         QUESTIONS,
     ],
     choices: None,
+    diagrams: true,
+    code: false,
     guidance: "So sánh quy trình hiện tại với quy trình mong muốn. Mục Truy vết YC cho biết mỗi \
                mã được trả lời ở đâu. Trong Quy trình hiện tại và Quy trình mong muốn, sau lời \
                văn thêm một sơ đồ trong khối ```mermaid bắt đầu bằng `flowchart TD`, tối đa 15 ô, \
@@ -128,6 +138,8 @@ const STRATEGY: Template = Template {
         QUESTIONS,
     ],
     choices: Some(CHOICES),
+    diagrams: false,
+    code: false,
     guidance: "Mục Các phương án có 2 đến 3 phương án, mỗi phương án là một tiêu đề `### `, bên \
                trong nêu mô tả, lợi ích, hạn chế, rủi ro, nguồn lực bằng nhãn in đậm, không \
                dùng thêm tiêu đề `### `.",
@@ -147,6 +159,8 @@ const MARKET: Template = Template {
         QUESTIONS,
     ],
     choices: None,
+    diagrams: false,
+    code: false,
     guidance: "Mô tả khách hàng mục tiêu bằng nhu cầu, nỗi lo và nơi họ tìm thông tin. Số liệu \
                thị trường phải có nguồn, hoặc ghi «ước tính, chưa kiểm chứng».",
 };
@@ -167,6 +181,8 @@ const CAMPAIGN: Template = Template {
         QUESTIONS,
     ],
     choices: Some(CHOICES),
+    diagrams: false,
+    code: false,
     guidance: "Mục tiêu và chỉ số nêu con số đo được và thời hạn. Mục Các phương án có 2 đến 3 \
                hướng chiến dịch, mỗi hướng là một tiêu đề `### `, bên trong nêu kênh, thông \
                điệp, lợi ích, hạn chế, rủi ro, nguồn lực bằng nhãn in đậm, không dùng thêm \
@@ -188,9 +204,114 @@ const CHANNEL: Template = Template {
         QUESTIONS,
     ],
     choices: None,
+    diagrams: false,
+    code: false,
     guidance: "Lịch đăng là bảng theo tuần: ngày, kênh, định dạng, chủ đề. Mục Trả lời bình \
                luận và tin nhắn ghi loại nào được tự trả lời, loại nào chuyển cho chủ dự án và \
                trong bao lâu.",
+};
+
+/// What the two code-facing documents say about the code, whether or not there is any.
+macro_rules! code_guidance {
+    () => {
+        "Nếu inputs/ có cây mã nguồn: đọc mã, bỏ qua target/, node_modules/, dist/, vendor/, \
+         .git/; dẫn đường dẫn tệp cho mỗi nhận định về mã; tách rõ phần giữ, đổi, thêm. Nếu \
+         không có mã nhưng nguồn mô tả hệ thống đang chạy: tả theo nguồn, dẫn nguồn, nói rõ \
+         chưa đọc mã. Nếu không có cả hai: mục hiện trạng ghi «Chưa có mã nguồn: hệ thống làm \
+         mới.», không bịa tên tệp. Không chép khóa, mật khẩu hay nội dung .env vào tài liệu."
+    };
+}
+
+const BACKLOG: Template = Template {
+    name: "backlog",
+    title: "Backlog sản phẩm",
+    stem: "backlog",
+    sections: &[
+        "Mục tiêu sản phẩm và người dùng",
+        "Phạm vi bản đầu",
+        "Backlog",
+        "User story và tiêu chí chấp nhận",
+        "Thứ tự phát hành",
+        TRACE,
+        QUESTIONS,
+    ],
+    choices: None,
+    diagrams: false,
+    code: false,
+    guidance: "Mục Backlog là bảng: mã US-n, việc người dùng cần, mức ưu tiên (Phải, Nên, Có \
+               thể), mã YC. Mỗi user story có tiêu chí chấp nhận kiểm được. Phạm vi bản đầu ghi \
+               rõ trong và ngoài.",
+};
+
+const ARCHITECTURE: Template = Template {
+    name: "architecture",
+    title: "Kiến trúc giải pháp",
+    stem: "kien-truc",
+    sections: &[
+        "Bối cảnh và ràng buộc",
+        "Hiện trạng hệ thống",
+        CHOICES,
+        "Đề xuất và lý do",
+        "Kiến trúc đề xuất",
+        "Dữ liệu và tích hợp",
+        "Yêu cầu phi chức năng",
+        TRACE,
+        QUESTIONS,
+    ],
+    choices: Some(CHOICES),
+    diagrams: true,
+    code: true,
+    guidance: concat!(
+        code_guidance!(),
+        " Mục Các phương án có 2 đến 3 phương án, mỗi phương án một tiêu đề `### `, không dùng \
+         thêm tiêu đề `### `. Mục Kiến trúc đề xuất thêm một sơ đồ trong khối ```mermaid bắt \
+         đầu bằng `flowchart TD`, tối đa 15 ô, nhãn trong ngoặc kép, không dùng click hay \
+         %%{ }%%."
+    ),
+};
+
+const DESIGN: Template = Template {
+    name: "design",
+    title: "Thiết kế kỹ thuật",
+    stem: "thiet-ke-ky-thuat",
+    sections: &[
+        "Hiện trạng mã",
+        "Thành phần và trách nhiệm",
+        "Giao diện và mô hình dữ liệu",
+        "Chia việc",
+        "Chiến lược kiểm thử",
+        "Triển khai và quay lui",
+        TRACE,
+        QUESTIONS,
+    ],
+    choices: None,
+    diagrams: false,
+    code: true,
+    guidance: concat!(
+        code_guidance!(),
+        " Mục Chia việc là bảng: việc, mã US, phụ thuộc, cỡ (S, M, L)."
+    ),
+};
+
+const PLAN: Template = Template {
+    name: "plan",
+    title: "Kế hoạch dự án",
+    stem: "ke-hoach-du-an",
+    sections: &[
+        "Phạm vi và mục tiêu",
+        "Mốc và lịch",
+        "Nguồn lực và vai trò",
+        "Phụ thuộc",
+        "Rủi ro và cách xử lý",
+        "Cách theo dõi",
+        TRACE,
+        QUESTIONS,
+    ],
+    choices: None,
+    diagrams: false,
+    code: false,
+    guidance: "Mốc dựa trên bảng Chia việc và Thứ tự phát hành. Ngày và công sức là ước tính thì \
+               ghi «ước tính, chưa kiểm chứng».",
 };
 
 const CONFIRMED_FILE: &str = "yeu-cau-da-xac-nhan.md";
@@ -207,12 +328,16 @@ pub(crate) const MAX_FIXES: u32 = 5;
 const MAX_STEPS: usize = 12;
 
 impl Kind {
-    const ALL: [Self; 5] = [
+    const ALL: [Self; 9] = [
         Self::Analysis,
         Self::Strategy,
         Self::Market,
         Self::Campaign,
         Self::Channel,
+        Self::Backlog,
+        Self::Architecture,
+        Self::Design,
+        Self::Plan,
     ];
 
     fn template(self) -> &'static Template {
@@ -222,6 +347,10 @@ impl Kind {
             Self::Market => &MARKET,
             Self::Campaign => &CAMPAIGN,
             Self::Channel => &CHANNEL,
+            Self::Backlog => &BACKLOG,
+            Self::Architecture => &ARCHITECTURE,
+            Self::Design => &DESIGN,
+            Self::Plan => &PLAN,
         }
     }
 }
@@ -287,6 +416,10 @@ impl Step {
 
     pub(crate) fn compares_choices(self) -> bool {
         self.template().choices.is_some()
+    }
+
+    pub(crate) fn describes_code(self) -> bool {
+        self.template().code
     }
 
     /// The template's title, which the step shows unless the owner named it.
@@ -1019,13 +1152,13 @@ fn check_document(
     if !missing.is_empty() {
         return Err(format!("Tài liệu chưa nhắc tới: {}.", missing.join(", ")));
     }
-    if template.name == ANALYSIS.name {
+    if template.diagrams {
         check_diagrams(content)?;
     }
     Ok(())
 }
 
-/// Every Mermaid block of an analysis must be a closed, small flowchart with no settings or
+/// Every Mermaid block of such a document must be a closed, small flowchart with no settings or
 /// click actions of its own: the web app draws what an agent wrote.
 fn check_diagrams(content: &str) -> std::result::Result<(), String> {
     let mut lines = content.lines();
@@ -1902,6 +2035,15 @@ mod tests {
     }
 
     #[test]
+    fn every_kind_name_reads_back() {
+        assert_eq!(Kind::ALL.len(), 9);
+        for kind in Kind::ALL {
+            let step = Step::first(kind);
+            assert_eq!(Step::from_name(&step.name()), Some(step), "{}", step.name());
+        }
+    }
+
+    #[test]
     fn an_analysis_diagram_must_be_a_plain_flowchart() {
         let with = |block: &str| {
             let body = document(&ANALYSIS, "").replace(
@@ -1930,6 +2072,11 @@ mod tests {
         }
         let huge = format!("```mermaid\nflowchart TD\n{}```", "  A --> B\n".repeat(600));
         assert!(with(&huge).is_err());
+        let other = document(&ARCHITECTURE, "### A\n### B\n").replace(
+            "Kiến trúc đề xuất\nNội dung YC-1.\n",
+            "Kiến trúc đề xuất\nNội dung YC-1.\n```mermaid\nsequenceDiagram\n```\n",
+        );
+        assert!(check_document(&ARCHITECTURE, &[], &other, &["YC-1"]).is_err());
     }
 
     #[test]

@@ -159,7 +159,7 @@ pub(crate) fn new_case_steps(
                     agent_id: agent(&step.name())?,
                     title: None,
                     inputs: None,
-                    pause: false,
+                    pause: team_of_case.pauses.contains(&step.kind()),
                     sections: Vec::new(),
                     max_fixes: None,
                 })

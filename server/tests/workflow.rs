@@ -1009,3 +1009,78 @@ async fn other_teams_bring_their_own_roles_and_steps() {
     assert_eq!(code, StatusCode::CREATED, "{case}");
     assert_eq!(case["team"], "tu-van");
 }
+
+/// Turns on the pause of one step of the advisory workflow.
+async fn pause_at(fixture: &Fixture, studio: &Studio, case: Uuid, step: &str) {
+    let agents = get(fixture, studio, format!("/api/cases/{case}/agents")).await;
+    let body = json!({"steps": [
+        {"step": "analysis", "agent_id": id(&agents[1]), "pause": step == "analysis"},
+        {"step": "strategy", "agent_id": id(&agents[2]), "pause": step == "strategy"}
+    ], "reviewer_id": id(&agents[3])});
+    let (code, problem) = reshape(fixture, studio, case, body).await;
+    assert!(code.is_success(), "{problem}");
+}
+
+async fn held(fixture: &Fixture, studio: &Studio, case: Uuid) -> Vec<bool> {
+    progress(fixture, studio, case).await["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|step| step["held"].as_bool().unwrap())
+        .collect()
+}
+
+#[tokio::test]
+async fn a_pause_holds_only_a_fresh_step() {
+    let fixture = Fixture::new();
+    let studio = fixture.open(15);
+    let case = confirmed_case(&fixture, &studio, "").await;
+    pause_at(&fixture, &studio, case, "analysis").await;
+    run(&fixture, &studio, case, "chay", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["done", "waiting"]);
+    assert_eq!(held(&fixture, &studio, case).await, [true, false]);
+
+    // A change asked for at the pause is written, and Studio still waits there.
+    let note = json!({"step": "analysis", "note": "thêm ca sử dụng"});
+    let (code, problem) = post(&fixture, &studio, case, "revise", "sua", note).await;
+    assert_eq!(code, StatusCode::ACCEPTED, "{problem}");
+    assert_eq!(settled(&fixture, &studio, case).await, ["done", "waiting"]);
+    assert_eq!(versions(&fixture, &studio, case, "analysis").await, [2, 1]);
+    assert_eq!(held(&fixture, &studio, case).await, [true, false]);
+
+    run(&fixture, &studio, case, "chay-tiep", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["passed", "passed"]);
+    assert_eq!(held(&fixture, &studio, case).await, [false, false]);
+
+    // Rewriting a finished set after a changed requirement does not stop again.
+    confirm(&fixture, &studio, case, 1, "đổi ý").await;
+    run(&fixture, &studio, case, "chay-lai", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["passed", "passed"]);
+    assert_eq!(
+        versions(&fixture, &studio, case, "analysis").await,
+        [3, 2, 1]
+    );
+    assert_eq!(versions(&fixture, &studio, case, "strategy").await, [2, 1]);
+}
+
+#[tokio::test]
+async fn a_reviewer_fix_of_a_paused_step_does_not_stop() {
+    let fixture = Fixture::new();
+    let studio = fixture.open(15);
+    let case = confirmed_case(&fixture, &studio, "khó-tính").await;
+    pause_at(&fixture, &studio, case, "strategy").await;
+    run(&fixture, &studio, case, "chay", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["done", "done"]);
+    assert_eq!(held(&fixture, &studio, case).await, [false, true]);
+
+    run(&fixture, &studio, case, "cham", None).await;
+    assert_eq!(
+        settled(&fixture, &studio, case).await,
+        ["passed", "needs_user"]
+    );
+    assert_eq!(
+        versions(&fixture, &studio, case, "strategy").await,
+        [3, 2, 1]
+    );
+    assert_eq!(held(&fixture, &studio, case).await, [false, false]);
+}

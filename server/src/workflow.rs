@@ -408,6 +408,8 @@ pub(crate) struct StepState {
     pub document: Option<DocumentInfo>,
     /// The reviewer's conclusion about that document, if it is up to date and has a report.
     pub report_passed: Option<bool>,
+    /// The workflow waits at this step for the owner to read its fresh document.
+    pub held: bool,
     /// The latest document still matches the confirmed requirement and the documents it read.
     #[serde(skip)]
     current: bool,
@@ -677,12 +679,39 @@ fn assess(db: &Connection, case_id: Uuid) -> Result<Vec<StepState>> {
             run,
             document,
             report_passed,
+            held: false,
             current,
             judgement,
             setting,
         });
     }
+    if !busy {
+        for index in 0..states.len() {
+            states[index].held = states[index].current && pauses_at(db, case_id, &states, index)?;
+        }
+    }
     Ok(states)
+}
+
+/// A pause holds a step only while it is fresh: no later step has been written and the reviewer
+/// has never judged this one. Rewrites of a finished set therefore run through.
+fn pauses_at(db: &Connection, case_id: Uuid, states: &[StepState], index: usize) -> Result<bool> {
+    let state = &states[index];
+    if !state.setting.pause
+        || states[index + 1..]
+            .iter()
+            .any(|later| later.document.is_some())
+    {
+        return Ok(false);
+    }
+    let judged: bool = db.query_row(
+        "SELECT EXISTS (SELECT 1 FROM reviews r
+         JOIN documents d ON d.ordinal = r.document_ordinal
+         WHERE d.case_id = ?1 AND d.step = ?2 AND r.passed IS NOT NULL)",
+        params![case_id, state.step.name()],
+        |row| row.get(0),
+    )?;
+    Ok(!judged)
 }
 
 /// A document the owner accepted, with what was said about each of its versions (CN-51).
@@ -1082,10 +1111,11 @@ pub(crate) fn continue_after(
     let states = assess(db, case_id)?;
     let next = match task {
         Task::Write(step) => {
-            let paused = states
-                .iter()
-                .any(|state| state.step == step && state.setting.pause);
             // The owner asked to look at this step's document before the workflow goes on.
+            let paused = match states.iter().position(|state| state.step == step) {
+                Some(index) => pauses_at(db, case_id, &states, index)?,
+                None => false,
+            };
             if paused {
                 None
             } else if let Some(state) = states.iter().find(|state| !state.current) {

@@ -15,6 +15,9 @@ const SLOT_AVATAR: Record<string, [string, string]> = {
   intake: ['TN', ''],
   analysis: ['PT', 'a2'],
   strategy: ['CL', 'a3'],
+  market: ['TT', 'a2'],
+  campaign: ['CD', 'a3'],
+  channel: ['ND', 'a3'],
   reviewer: ['RV', 'a4'],
 };
 
@@ -207,7 +210,10 @@ function Editor({ caseId, agent, catalog, onSave, onError }: EditorProps) {
   async function fillDefault() {
     setBusy(true);
     try {
-      const template = (await api.teamTemplate()).find((item) => item.slot === agent.slot);
+      const [owner, teams] = await Promise.all([api.case(caseId), api.teamTemplates()]);
+      const template = teams
+        .find((item) => item.id === owner.team)
+        ?.agents.find((item) => item.slot === agent.slot);
       if (!template) throw new Error('Mẫu đội không có agent này.');
       setPersona(template.persona);
       setEngine(template.engine);

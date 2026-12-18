@@ -13,9 +13,12 @@ pub struct NewCase {
     pub name: String,
     #[serde(default)]
     pub description: String,
-    /// A saved workflow to start from (CN-21); Studio's own workflow when absent.
+    /// A saved workflow to start from (CN-21); the team's own workflow when absent.
     #[serde(default)]
     pub workflow_template: Option<Uuid>,
+    /// The team (CN-57); Advisory when absent, or the saved workflow's team.
+    #[serde(default)]
+    pub team: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -23,6 +26,8 @@ pub struct Case {
     pub id: Uuid,
     pub name: String,
     pub description: String,
+    /// The team the case was created with (CN-57).
+    pub team: String,
     pub created_at: String,
     pub updated_at: String,
     /// Set while the case is archived: hidden from the main list, still usable.
@@ -205,43 +210,4 @@ pub(crate) fn clean_model(model: Option<String>) -> Result<Option<String>> {
         ));
     }
     Ok(Some(model))
-}
-
-pub(crate) fn default_team() -> impl Iterator<Item = (&'static str, Persona)> {
-    [
-        (
-            "intake",
-            "Người tiếp nhận",
-            "Làm rõ nhu cầu và tóm tắt thành các yêu cầu có mã YC-n.",
-            "Giữ nguyên mã đã có. Ghi điểm có thể chốt sau vào Câu hỏi mở. Chỉ hỏi khi cần câu trả lời để tiếp tục.",
-        ),
-        (
-            "analysis",
-            "Chuyên viên phân tích nghiệp vụ",
-            "Phân tích tác nhân, quy trình, quy tắc nghiệp vụ, dữ liệu và ca sử dụng.",
-            "So sánh quy trình hiện tại với quy trình mong muốn. Dẫn mã YC-n hoặc tài liệu nguồn cho nhận định.",
-        ),
-        (
-            "strategy",
-            "Chuyên viên chiến lược",
-            "So sánh 2–3 phương án và đề xuất một phương án có lý do.",
-            "Nêu lợi ích, hạn chế, rủi ro, nguồn lực và bước tiếp theo của từng phương án.",
-        ),
-        (
-            "reviewer",
-            "Reviewer",
-            "Kiểm tra tài liệu đủ yêu cầu, nhất quán và bám nguồn.",
-            "Chấm từng tiêu chí, chỉ ra mã YC-n còn thiếu, chỗ cần sửa và lý do kết luận.",
-        ),
-    ]
-    .into_iter()
-    .map(|(slot, name, objective, instructions)| {
-        (slot, Persona {
-            name: name.into(),
-            role: name.into(),
-            tone: "Rõ ràng, ngắn gọn, tiếng Việt.".into(),
-            objective: objective.into(),
-            instructions: instructions.into(),
-        })
-    })
 }

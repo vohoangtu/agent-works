@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 
 import {
+  DEFAULT_TEAM,
   messageOf,
   type EngineModels,
+  type TeamTemplate,
   type TemplateAgent,
   type TemplateLesson,
   type WorkflowTemplate,
@@ -11,12 +13,13 @@ import { useApi } from '../context.ts';
 import { formatTime } from '../format.ts';
 import { modelName } from '../team/change.ts';
 import { PersonaFields } from '../team/PersonaFields.tsx';
-import { describeTemplate, templateStepTitle } from './summary.ts';
+import { describeTemplate, STEP_TITLES, templateStepTitle } from './summary.ts';
 
 /** What new cases start from: the team template (CN-50) and saved workflows (CN-21). */
 export function TemplatesScreen() {
   const api = useApi();
-  const [team, setTeam] = useState<TemplateAgent[]>();
+  const [teams, setTeams] = useState<TeamTemplate[]>();
+  const [teamId, setTeamId] = useState(DEFAULT_TEAM);
   const [workflows, setWorkflows] = useState<WorkflowTemplate[]>();
   const [lessons, setLessons] = useState<TemplateLesson[]>();
   const [catalog, setCatalog] = useState<EngineModels[]>([]);
@@ -26,13 +29,16 @@ export function TemplatesScreen() {
 
   const fail = useCallback((reason: unknown) => setError(messageOf(reason)), []);
   useEffect(() => {
-    api.teamTemplate().then(setTeam, fail);
+    api.teamTemplates().then(setTeams, fail);
     api.workflowTemplates().then(setWorkflows, fail);
     api.templateLessons().then(setLessons, fail);
     api.models().then(setCatalog, () => setCatalog([]));
   }, [api, fail]);
 
+  const chosen = teams?.find((item) => item.id === teamId) ?? teams?.[0];
+  const team = chosen?.agents;
   const agent = team?.find((item) => item.slot === picked) ?? team?.[0];
+  const teamWorkflows = workflows?.filter((item) => item.team === chosen?.id);
   const nameOf = (slot: string) => team?.find((item) => item.slot === slot)?.persona.name ?? slot;
 
   async function act(action: () => Promise<string>) {
@@ -46,7 +52,16 @@ export function TemplatesScreen() {
   }
 
   const replace = (saved: TemplateAgent) =>
-    setTeam((current) => current?.map((item) => (item.slot === saved.slot ? saved : item)));
+    setTeams((current) =>
+      current?.map((item) =>
+        item.id === chosen?.id
+          ? {
+              ...item,
+              agents: item.agents.map((one) => (one.slot === saved.slot ? saved : one)),
+            }
+          : item,
+      ),
+    );
 
   return (
     <div className="page">
@@ -66,9 +81,35 @@ export function TemplatesScreen() {
         </p>
       )}
 
-      <h2>Đội mặc định</h2>
-      {!team && !error && <p className="muted">Đang tải đội…</p>}
-      {agent && (
+      <h2>Đội</h2>
+      {!teams && !error && <p className="muted">Đang tải đội…</p>}
+      {teams && (
+        <div className="chips" role="group" aria-label="Chọn đội">
+          {teams.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="chip"
+              aria-pressed={item.id === chosen?.id}
+              onClick={() => {
+                setTeamId(item.id);
+                setPicked(undefined);
+                setNotice('');
+                setError('');
+              }}
+            >
+              {item.name} <span className="cnt">{item.agents.length}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {chosen && (
+        <p className="muted">
+          {chosen.description} Quy trình mặc định:{' '}
+          {chosen.steps.map((kind) => STEP_TITLES[kind]).join(' → ')} → Reviewer chấm.
+        </p>
+      )}
+      {chosen && agent && (
         <div className="team">
           <ul className="steps">
             {team?.map((item) => (
@@ -102,14 +143,20 @@ export function TemplatesScreen() {
               catalog={catalog}
               onSave={(engine, model, persona) =>
                 act(async () => {
-                  const saved = await api.editTeamTemplate(agent.slot, engine, model, persona);
+                  const saved = await api.editTeamTemplate(
+                    chosen.id,
+                    agent.slot,
+                    engine,
+                    model,
+                    persona,
+                  );
                   replace(saved);
                   return `Đã lưu ${saved.persona.name}. Hồ sơ tạo từ giờ sẽ dùng bản này.`;
                 })
               }
               onReset={() =>
                 act(async () => {
-                  const saved = await api.resetTeamTemplate(agent.slot);
+                  const saved = await api.resetTeamTemplate(chosen.id, agent.slot);
                   replace(saved);
                   return `Đã đưa ${saved.persona.name} về bản gốc của Studio.`;
                 })
@@ -121,7 +168,10 @@ export function TemplatesScreen() {
                 <span className="hint">Hồ sơ mới nạp sẵn cho {agent.persona.name}</span>
               </div>
               {(() => {
-                const own = lessons?.filter((lesson) => lesson.slot === agent.slot) ?? [];
+                const own =
+                  lessons?.filter(
+                    (lesson) => lesson.team === chosen.id && lesson.slot === agent.slot,
+                  ) ?? [];
                 if (!lessons) return <p className="muted">Đang tải bài học…</p>;
                 if (own.length === 0)
                   return (
@@ -170,14 +220,15 @@ export function TemplatesScreen() {
         </div>
       )}
 
-      <h2>Quy trình đã lưu</h2>
+      <h2>Quy trình đã lưu{chosen && ` của đội ${chosen.name}`}</h2>
       <p className="muted">
-        Lưu quy trình của một hồ sơ ở thẻ Quy trình của hồ sơ đó, rồi chọn mẫu khi tạo hồ sơ mới.
+        Lưu quy trình của một hồ sơ ở thẻ Quy trình của hồ sơ đó, rồi chọn mẫu khi tạo hồ sơ mới
+        cùng đội.
       </p>
       {!workflows && !error && <p className="muted">Đang tải quy trình…</p>}
-      {workflows?.length === 0 && <p className="muted">Chưa lưu quy trình nào.</p>}
+      {teamWorkflows?.length === 0 && <p className="muted">Chưa lưu quy trình nào.</p>}
       <ul className="template-list">
-        {workflows?.map((template) => (
+        {teamWorkflows?.map((template) => (
           <li key={template.id} className="card">
             <div className="flow-head">
               <b>{template.name}</b>

@@ -68,6 +68,7 @@ export type LessonAction = 'approve' | 'reject' | 'revoke' | 'template';
 /** A lesson the team template gives the agent of `slot` in every new case. */
 export interface TemplateLesson {
   id: string;
+  team: string;
   slot: string;
   text: string;
   created_at: string;
@@ -121,6 +122,8 @@ export interface Case {
   updated_at: string;
   /** Set while the case is archived: hidden from the main list, still usable. */
   archived_at: string | null;
+  /** The team the case started with (CN-57): its agents and default steps. */
+  team: string;
 }
 
 export type CaseStatus =
@@ -211,7 +214,7 @@ export interface Conversation {
 }
 
 /** The document template of a step. */
-export type Kind = 'analysis' | 'strategy';
+export type Kind = 'analysis' | 'strategy' | 'market' | 'campaign' | 'channel';
 
 /** A document step: its template, with `-2`, `-3`… when a case has more than one. */
 export type Step = string;
@@ -324,6 +327,30 @@ export interface Workflow {
   editable: boolean;
 }
 
+/** The team a case starts with when the owner picks none. */
+export const DEFAULT_TEAM = 'tu-van';
+
+/** Team names for lists and headers, without loading every team's agents. */
+const TEAM_NAMES: Record<string, string> = {
+  'tu-van': 'Tư vấn',
+  marketing: 'Marketing',
+  social: 'Social',
+};
+
+export const teamName = (team: string) => TEAM_NAMES[team] ?? team;
+
+/** A team new cases can start with, and the agents it starts with (CN-50, CN-57). */
+export interface TeamTemplate {
+  id: string;
+  name: string;
+  description: string;
+  /** Agent slots, in the order the team lists them. */
+  slots: string[];
+  /** The document steps a new case of this team starts with. */
+  steps: Kind[];
+  agents: TemplateAgent[];
+}
+
 /** One agent of the team new cases start with (CN-50). */
 export interface TemplateAgent {
   slot: string;
@@ -351,6 +378,8 @@ export interface WorkflowTemplate {
   name: string;
   steps: TemplateStep[];
   reviewer: string;
+  /** The team of the case it was saved from; new cases of that team only. */
+  team: string;
   created_at: string;
 }
 
@@ -412,18 +441,26 @@ export function createApi(token: string, onUnauthorized: () => void) {
     /** `name` is the case name typed again, as the confirmation. */
     deleteCase: (id: string, name: string) => request<void>('DELETE', inCase(id), { name }),
     /** `workflowTemplate` starts the case from a saved workflow instead of Studio's own. */
-    createCase: (name: string, description: string, workflowTemplate?: string) =>
+    createCase: (name: string, description: string, team: string, workflowTemplate?: string) =>
       request<Case>('POST', '/cases', {
         name,
         description,
+        team,
         ...(workflowTemplate ? { workflow_template: workflowTemplate } : {}),
       }),
 
-    teamTemplate: () => request<TemplateAgent[]>('GET', '/team-template'),
-    editTeamTemplate: (slot: string, engine: string, model: string | null, persona: Persona) =>
-      request<TemplateAgent>('PUT', `/team-template/${slot}`, { engine, model, persona }),
+    teamTemplates: () => request<TeamTemplate[]>('GET', '/team-template'),
+    editTeamTemplate: (
+      team: string,
+      slot: string,
+      engine: string,
+      model: string | null,
+      persona: Persona,
+    ) =>
+      request<TemplateAgent>('PUT', `/team-template/${team}/${slot}`, { engine, model, persona }),
     /** Puts Studio's built-in persona back in this slot. */
-    resetTeamTemplate: (slot: string) => request<TemplateAgent>('DELETE', `/team-template/${slot}`),
+    resetTeamTemplate: (team: string, slot: string) =>
+      request<TemplateAgent>('DELETE', `/team-template/${team}/${slot}`),
     workflowTemplates: () => request<WorkflowTemplate[]>('GET', '/workflow-templates'),
     /** Saves the case's workflow as it is stored, not unsaved edits on screen. */
     saveWorkflowTemplate: (id: string, name: string) =>

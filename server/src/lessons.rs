@@ -17,7 +17,7 @@ use crate::{
     model::Agent,
     runs::{RunRequest, RunSummary, find_run},
     store::{now, require_case, touch_case},
-    workflow,
+    teams, workflow,
 };
 
 /// The file a lesson run writes.
@@ -126,6 +126,7 @@ pub struct DecideLesson {
 #[derive(Debug, Serialize)]
 pub(crate) struct TemplateLesson {
     pub id: Uuid,
+    pub team: String,
     pub slot: String,
     pub text: String,
     pub created_at: String,
@@ -195,17 +196,20 @@ pub(crate) fn approved(db: &Connection, agent_id: Uuid) -> Result<Vec<String>> {
     Ok(texts)
 }
 
-/// Gives a new case's agent the lessons the team template keeps for its slot.
+/// Gives a new case's agent the lessons its team's template keeps for its slot.
 pub(crate) fn copy_template(
     db: &Connection,
     case_id: Uuid,
+    team: &str,
     agent: &Agent,
     date: &str,
 ) -> Result<()> {
-    let mut stmt =
-        db.prepare("SELECT text FROM template_lessons WHERE slot = ?1 ORDER BY created_at, id")?;
+    let mut stmt = db.prepare(
+        "SELECT text FROM template_lessons WHERE team = ?1 AND slot = ?2
+         ORDER BY created_at, id",
+    )?;
     let texts = stmt
-        .query_map([&agent.slot], |row| row.get::<_, String>(0))?
+        .query_map([team, &agent.slot], |row| row.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
     for text in texts {
         db.execute(
@@ -522,9 +526,10 @@ impl Studio {
                         [lesson.agent_id],
                         |row| row.get(0),
                     )?;
+                    let team = teams::case_team(&txn, case_id)?.id;
                     let count: u32 = txn.query_row(
-                        "SELECT count(*) FROM template_lessons WHERE slot = ?1",
-                        [&slot],
+                        "SELECT count(*) FROM template_lessons WHERE team = ?1 AND slot = ?2",
+                        [team, &slot],
                         |row| row.get(0),
                     )?;
                     if count as usize >= MAX_APPROVED {
@@ -534,15 +539,17 @@ impl Studio {
                     }
                     // The same words twice would only repeat themselves in every new case.
                     let known: bool = txn.query_row(
-                        "SELECT EXISTS(SELECT 1 FROM template_lessons WHERE slot = ?1 AND text = ?2)",
-                        params![slot, lesson.text],
+                        "SELECT EXISTS(SELECT 1 FROM template_lessons
+                                       WHERE team = ?1 AND slot = ?2 AND text = ?3)",
+                        params![team, slot, lesson.text],
                         |row| row.get(0),
                     )?;
                     if !known {
                         txn.execute(
-                            "INSERT INTO template_lessons (id, slot, text, source, created_at)
-                         VALUES (?1, ?2, ?3, ?4, ?5)",
-                            params![Uuid::new_v4(), slot, lesson.text, id, date],
+                            "INSERT INTO template_lessons (id, team, slot, text, source,
+                                                           created_at)
+                             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+                            params![Uuid::new_v4(), team, slot, lesson.text, id, date],
                         )?;
                     }
                 }
@@ -581,15 +588,17 @@ impl Studio {
     pub(crate) fn template_lessons(&self) -> Result<Vec<TemplateLesson>> {
         let db = self.db()?;
         let mut stmt = db.prepare(
-            "SELECT id, slot, text, created_at FROM template_lessons ORDER BY slot, created_at, id",
+            "SELECT id, team, slot, text, created_at FROM template_lessons
+             ORDER BY team, slot, created_at, id",
         )?;
         let lessons = stmt
             .query_map([], |row| {
                 Ok(TemplateLesson {
                     id: row.get(0)?,
-                    slot: row.get(1)?,
-                    text: row.get(2)?,
-                    created_at: row.get(3)?,
+                    team: row.get(1)?,
+                    slot: row.get(2)?,
+                    text: row.get(3)?,
+                    created_at: row.get(4)?,
                 })
             })?
             .collect::<rusqlite::Result<_>>()?;

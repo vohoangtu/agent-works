@@ -147,8 +147,13 @@ Một mình chủ dự án dùng, trên web. Bạn tạo một **hồ sơ tư v�
    - *Mẫu đội:* "Chép vào Mẫu đội" đưa bài đã duyệt vào mẫu (bảng `template_lessons`); hồ sơ mới nhận sẵn ở trạng thái đã duyệt. Màn Mẫu liệt kê và gỡ được.
    - *Đã kiểm tra:* kiểm thử tự động với CLI giả; trên Studio đang chạy với Claude `haiku` thật trên hai hồ sơ thử: rút, sửa rồi duyệt, từ chối, chép vào mẫu, hồ sơ mới nhận bài từ mẫu, lượt sau của agent chiến lược có bài học còn agent phân tích thì không. Màn Đội và Mẫu ở 375px và desktop, sáng và tối. Đã xóa hồ sơ thử và bài học thử. Phần đưa bài đã từ chối vào ngữ cảnh mới chỉ kiểm bằng CLI giả.
 2. **Xuất tài liệu:** HTML, PDF hoặc Word; sơ đồ quy trình trong bản phân tích.
-3. **Thông báo Telegram một chiều** khi có bước chờ bạn.
-4. **Đội khác:** Software (Developer, Reviewer code), Marketing, Social, Audio, Video; chia sẻ và nhân bản mẫu đội.
+3. **Thông báo Telegram một chiều** khi có bước chờ bạn. Để sau theo yêu cầu của bạn (2026-12-18).
+4. **Đội khác:** ~~Marketing, Social~~ xong (CN-57, 2026-12-18):
+   - *Đội là gì:* mỗi đội có Intake, các vai viết riêng và Reviewer. Tư vấn: Phân tích, Chiến lược. Marketing: Thị trường, Chiến dịch. Social: Thị trường, Kênh nội dung. Đội khai báo trong `server/src/teams.rs`; ba mẫu tài liệu mới `thi-truong`, `chien-dich`, `kenh-noi-dung`.
+   - *Dữ liệu:* migration 011 thêm `cases.team` (hồ sơ cũ là Tư vấn), bỏ ràng buộc vai trò cố định, và tách mẫu đội, bài học mẫu, mẫu quy trình theo đội. Hồ sơ chỉ dùng được mẫu quy trình của đúng đội.
+   - *Giao diện:* hộp "Tạo hồ sơ" chọn đội và quy trình (mặc định của đội hoặc mẫu đã lưu của đội đó); nhãn đội trên thẻ hồ sơ và đầu hồ sơ; màn Mẫu có chip chọn đội.
+   - *Đã kiểm tra:* kiểm thử tự động với CLI giả (chạy trọn Marketing và Social đến Đạt); diễn tập migration trên bản sao DB thật rồi nâng cấp DB thật có sao lưu; một hồ sơ Marketing chạy với Claude `haiku` thật đến Reviewer chấm Đạt cả hai bước (sửa lỗi lời nhắc Reviewer ghi cứng tên bước `analysis`); giao diện ở 375px và desktop, sáng và tối. Đã xóa hồ sơ thử. Ngày 2026-12-18: một hồ sơ Social chạy với Claude `haiku` thật (trả lời 28 s, hai bước viết và chấm 193 s), Reviewer chấm Đạt cả Thị trường và Kênh nội dung; diễn lại migration 011 trên bản sao dữ liệu trước nâng cấp không mất dòng nào (hồ sơ cũ thành Tư vấn).
+   - *Để sau:* Software (Developer, Reviewer code) cần agent viết mã và quyền ghi repo, ngoài phạm vi Studio hiện tại; Audio, Video cần công cụ xử lý media. Chia sẻ và nhân bản mẫu đội chưa làm.
 5. Repo liên kết có quyền ghi, đồ thị tri thức: xét khi có nhu cầu.
 
 ## Nguồn tham khảo

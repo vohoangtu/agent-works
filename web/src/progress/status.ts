@@ -58,11 +58,18 @@ export const STOPPED: Partial<Record<RunStatus, string>> = {
   cancelled: 'Bạn đã dừng bước này.',
 };
 
-const FILE_STEMS: Record<Kind, string> = { analysis: 'phan-tich', strategy: 'phuong-an' };
+const FILE_STEMS: Record<Kind, string> = {
+  analysis: 'phan-tich',
+  strategy: 'phuong-an',
+  market: 'thi-truong',
+  campaign: 'chien-dich',
+  channel: 'kenh-noi-dung',
+};
 
 /** The template of a step, from its name (`analysis`, `strategy-2`…). */
 export function kindOf(step: Step): Kind {
-  return step.startsWith('strategy') ? 'strategy' : 'analysis';
+  const kind = step.split('-')[0] ?? '';
+  return kind in FILE_STEMS ? (kind as Kind) : 'analysis';
 }
 
 /** The file name a step's document is saved as, without `.md`. */

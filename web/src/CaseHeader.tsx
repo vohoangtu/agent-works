@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
+import { teamName } from './api.ts';
 import { useApi } from './context.ts';
 
 export type CaseScreen =
@@ -72,11 +73,15 @@ export function CaseHeader({
 }) {
   const api = useApi();
   const [archived, setArchived] = useState(false);
+  const [team, setTeam] = useState('');
 
   useEffect(() => {
     // The screen below reports a missing case or a lost server.
     api.case(caseId).then(
-      (found) => setArchived(found.archived_at !== null),
+      (found) => {
+        setArchived(found.archived_at !== null);
+        setTeam(found.team);
+      },
       () => undefined,
     );
   }, [api, caseId]);
@@ -87,6 +92,7 @@ export function CaseHeader({
       <div>
         <h1>
           {screen?.label}
+          {team && <span className="badge t-info">Đội {teamName(team)}</span>}
           {archived && <span className="badge t-muted">Đã lưu trữ</span>}
         </h1>
         {screen?.note && <p>{screen.note}</p>}

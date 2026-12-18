@@ -10,8 +10,9 @@ use uuid::Uuid;
 use crate::{
     Studio,
     error::{Error, Result},
-    model::{Persona, clean_model, clean_text, default_team},
+    model::{Persona, clean_model, clean_text},
     store::{ENGINES, now, require_case},
+    teams::{REVIEWER, TEAMS, Team, TeamView, case_team, find_team},
     workflow::{Step, StepSetting, check_settings, default_steps, workflow_view},
 };
 
@@ -55,9 +56,19 @@ pub(crate) struct TemplateStep {
     max_fixes: Option<u32>,
 }
 
+/// A team with the template its new cases start from.
+#[derive(Debug, Serialize)]
+pub(crate) struct TeamTemplate {
+    #[serde(flatten)]
+    team: TeamView,
+    agents: Vec<TemplateAgent>,
+}
+
 #[derive(Debug, Serialize)]
 pub(crate) struct WorkflowTemplate {
     id: Uuid,
+    /// The team of the case it was saved from; only that team's new cases may start from it.
+    team: String,
     name: String,
     steps: Vec<TemplateStep>,
     reviewer: String,
@@ -70,14 +81,16 @@ pub struct SaveWorkflow {
     pub name: String,
 }
 
-/// The team a new case starts with, in slot order.
-pub(crate) fn team(db: &Connection) -> Result<Vec<TemplateAgent>> {
-    let mut stmt =
-        db.prepare("SELECT engine, profile, updated_at, model FROM team_template WHERE slot = ?1")?;
-    default_team()
+/// The agents a new case of the team starts with, in slot order.
+pub(crate) fn team(db: &Connection, team: &Team) -> Result<Vec<TemplateAgent>> {
+    let mut stmt = db.prepare(
+        "SELECT engine, profile, updated_at, model FROM team_template
+         WHERE team = ?1 AND slot = ?2",
+    )?;
+    team.personas()
         .map(|(slot, persona)| {
             let saved: Option<(String, String, String, Option<String>)> = stmt
-                .query_row([slot], |row| {
+                .query_row([team.id, slot], |row| {
                     Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
                 })
                 .optional()?;
@@ -101,10 +114,34 @@ pub(crate) fn team(db: &Connection) -> Result<Vec<TemplateAgent>> {
         .collect()
 }
 
-/// The document steps and the reviewer of a new case, from a saved workflow or Studio's
+/// The team a new case gets: the one its saved workflow was saved from, which must agree with
+/// the one the owner chose.
+pub(crate) fn new_case_team(
+    db: &Connection,
+    chosen: Option<&str>,
+    template: Option<Uuid>,
+) -> Result<&'static Team> {
+    let Some(id) = template else {
+        return crate::teams::chosen_team(chosen);
+    };
+    let template = find_workflow(db, id).map_err(|error| match error {
+        Error::NotFound => Error::invalid("Mẫu quy trình này không còn. Hãy chọn mẫu khác."),
+        error => error,
+    })?;
+    if chosen.is_some_and(|chosen| chosen != template.team) {
+        return Err(Error::invalid(
+            "Mẫu quy trình này thuộc đội khác. Hãy chọn mẫu của đội đã chọn.",
+        ));
+    }
+    find_team(&template.team)
+        .map_err(|_| Error::invalid("Mẫu quy trình này thuộc một đội Studio không còn."))
+}
+
+/// The document steps and the reviewer of a new case, from a saved workflow or its team's
 /// own, with the agents of its new team (`slot` → agent id).
 pub(crate) fn new_case_steps(
     db: &Connection,
+    team_of_case: &Team,
     template: Option<Uuid>,
     team: &HashMap<String, Uuid>,
 ) -> Result<(Vec<StepSetting>, Uuid)> {
@@ -114,7 +151,7 @@ pub(crate) fn new_case_steps(
             .ok_or_else(|| Error::invalid("Mẫu quy trình nhắc tới một agent không có trong đội."))
     };
     let Some(id) = template else {
-        let steps = default_steps()
+        let steps = default_steps(team_of_case)
             .map(|step| {
                 Ok(StepSetting {
                     step: Some(step),
@@ -128,7 +165,7 @@ pub(crate) fn new_case_steps(
                 })
             })
             .collect::<Result<_>>()?;
-        return Ok((steps, agent("reviewer")?));
+        return Ok((steps, agent(REVIEWER)?));
     };
     let template = find_workflow(db, id).map_err(|error| match error {
         Error::NotFound => Error::invalid("Mẫu quy trình này không còn. Hãy chọn mẫu khác."),
@@ -156,7 +193,7 @@ pub(crate) fn new_case_steps(
 
 fn find_workflow(db: &Connection, id: Uuid) -> Result<WorkflowTemplate> {
     db.query_row(
-        "SELECT id, name, steps, reviewer, created_at FROM workflow_templates WHERE id = ?1",
+        "SELECT id, team, name, steps, reviewer, created_at FROM workflow_templates WHERE id = ?1",
         [id],
         read_workflow,
     )
@@ -165,16 +202,17 @@ fn find_workflow(db: &Connection, id: Uuid) -> Result<WorkflowTemplate> {
 }
 
 fn read_workflow(row: &rusqlite::Row<'_>) -> rusqlite::Result<Result<WorkflowTemplate>> {
-    let steps: String = row.get(2)?;
+    let steps: String = row.get(3)?;
     Ok(Ok(WorkflowTemplate {
         id: row.get(0)?,
-        name: row.get(1)?,
+        team: row.get(1)?,
+        name: row.get(2)?,
         steps: match serde_json::from_str(&steps) {
             Ok(steps) => steps,
             Err(error) => return Ok(Err(error.into())),
         },
-        reviewer: row.get(3)?,
-        created_at: row.get(4)?,
+        reviewer: row.get(4)?,
+        created_at: row.get(5)?,
     }))
 }
 
@@ -188,26 +226,30 @@ fn slot_of(db: &Connection, case_id: Uuid, agent: Uuid) -> Result<String> {
     .ok_or(Error::NotFound)
 }
 
-fn require_slot(slot: &str) -> Result<()> {
-    if default_team().any(|(known, _)| known == slot) {
-        Ok(())
-    } else {
-        Err(Error::NotFound)
-    }
-}
-
 impl Studio {
-    pub(crate) fn team_template(&self) -> Result<Vec<TemplateAgent>> {
-        team(&self.db()?)
+    /// Every team with the agents its new cases start with (CN-50, CN-57).
+    pub(crate) fn team_templates(&self) -> Result<Vec<TeamTemplate>> {
+        let db = self.db()?;
+        TEAMS
+            .iter()
+            .map(|item| {
+                Ok(TeamTemplate {
+                    team: item.view(),
+                    agents: team(&db, item)?,
+                })
+            })
+            .collect()
     }
 
-    /// Changes one agent of the team template. Cases that already exist keep their team.
+    /// Changes one agent of a team's template. Cases that already exist keep their team.
     pub(crate) fn edit_team_template(
         &self,
+        team_id: String,
         slot: String,
         mut edit: EditTemplateAgent,
     ) -> Result<TemplateAgent> {
-        require_slot(&slot)?;
+        let item = find_team(&team_id)?;
+        item.require_slot(&slot)?;
         edit.persona.validate()?;
         if !ENGINES.contains(&edit.engine.as_str()) {
             return Err(Error::invalid("Studio chưa hỗ trợ engine này."));
@@ -215,12 +257,13 @@ impl Studio {
         let model = clean_model(edit.model)?;
         let db = self.db()?;
         db.execute(
-            "INSERT INTO team_template (slot, engine, profile, updated_at, model)
-             VALUES (?1, ?2, ?3, ?4, ?5)
-             ON CONFLICT (slot) DO UPDATE SET
+            "INSERT INTO team_template (team, slot, engine, profile, updated_at, model)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+             ON CONFLICT (team, slot) DO UPDATE SET
                  engine = excluded.engine, profile = excluded.profile,
                  updated_at = excluded.updated_at, model = excluded.model",
             params![
+                item.id,
                 slot,
                 edit.engine,
                 serde_json::to_string(&edit.persona)?,
@@ -228,19 +271,27 @@ impl Studio {
                 model
             ],
         )?;
-        self.template_agent(&db, &slot)
+        self.template_agent(&db, item, &slot)
     }
 
-    /// Puts Studio's built-in persona back in one slot of the team template.
-    pub(crate) fn reset_team_template(&self, slot: String) -> Result<TemplateAgent> {
-        require_slot(&slot)?;
+    /// Puts Studio's built-in persona back in one slot of a team's template.
+    pub(crate) fn reset_team_template(
+        &self,
+        team_id: String,
+        slot: String,
+    ) -> Result<TemplateAgent> {
+        let item = find_team(&team_id)?;
+        item.require_slot(&slot)?;
         let db = self.db()?;
-        db.execute("DELETE FROM team_template WHERE slot = ?1", [&slot])?;
-        self.template_agent(&db, &slot)
+        db.execute(
+            "DELETE FROM team_template WHERE team = ?1 AND slot = ?2",
+            params![item.id, slot],
+        )?;
+        self.template_agent(&db, item, &slot)
     }
 
-    fn template_agent(&self, db: &Connection, slot: &str) -> Result<TemplateAgent> {
-        team(db)?
+    fn template_agent(&self, db: &Connection, item: &Team, slot: &str) -> Result<TemplateAgent> {
+        team(db, item)?
             .into_iter()
             .find(|agent| agent.slot == slot)
             .ok_or(Error::NotFound)
@@ -249,7 +300,7 @@ impl Studio {
     pub(crate) fn workflow_templates(&self) -> Result<Vec<WorkflowTemplate>> {
         let db = self.db()?;
         let mut stmt = db.prepare(
-            "SELECT id, name, steps, reviewer, created_at FROM workflow_templates
+            "SELECT id, team, name, steps, reviewer, created_at FROM workflow_templates
              ORDER BY name COLLATE NOCASE",
         )?;
         let rows = stmt.query_map([], read_workflow)?;
@@ -266,6 +317,7 @@ impl Studio {
         let mut db = self.db()?;
         let txn = db.transaction_with_behavior(Immediate)?;
         require_case(&txn, case_id)?;
+        let item = case_team(&txn, case_id)?;
         let view = workflow_view(&txn, case_id, self.0.config.review_fixes)?;
         let reviewer = view
             .reviewer_id
@@ -300,16 +352,18 @@ impl Studio {
         }
         let template = WorkflowTemplate {
             id: Uuid::new_v4(),
+            team: item.id.into(),
             name: save.name,
             steps,
             reviewer: slot_of(&txn, case_id, reviewer)?,
             created_at: now(),
         };
         txn.execute(
-            "INSERT INTO workflow_templates (id, name, steps, reviewer, created_at)
-             VALUES (?1, ?2, ?3, ?4, ?5)",
+            "INSERT INTO workflow_templates (id, team, name, steps, reviewer, created_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 template.id,
+                template.team,
                 template.name,
                 serde_json::to_string(&template.steps)?,
                 template.reviewer,

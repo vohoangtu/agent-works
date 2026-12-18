@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 
 import {
+  DEFAULT_TEAM,
   messageOf,
+  teamName,
   type CaseStatus,
   type CaseSummary,
   type StepStatus,
+  type TeamTemplate,
   type WorkflowTemplate,
 } from './api.ts';
 import { useApi } from './context.ts';
 import { formatTime } from './format.ts';
 import { Icon, type IconName } from './Icon.tsx';
+import { STEP_TITLES } from './templates/summary.ts';
 
 type Tone = 'ok' | 'run' | 'wait' | 'warn' | 'err' | 'info' | 'muted';
 
@@ -111,8 +115,8 @@ export function CaseList({ query = '' }: { query?: string }) {
         <div>
           <h1>Hồ sơ tư vấn</h1>
           <p>
-            Mỗi hồ sơ là một việc tư vấn: trò chuyện, xác nhận yêu cầu, rồi đội làm ra bản phân tích
-            và phương án cho bạn duyệt.
+            Mỗi hồ sơ là một việc: trò chuyện, xác nhận yêu cầu, rồi đội bạn chọn làm ra tài liệu
+            cho bạn duyệt.
           </p>
         </div>
         <NewCase />
@@ -215,7 +219,10 @@ function CaseCard({ item }: { item: CaseSummary }) {
   return (
     <a className="case-card" href={`#/ho-so/${item.id}/tong-quan`}>
       <div className="case-card-head">
-        <h3>{item.name}</h3>
+        <div>
+          <h3>{item.name}</h3>
+          <small className="case-team">Đội {teamName(item.team)}</small>
+        </div>
         <span className={`badge t-${status.tone}`}>
           <Icon name={status.icon} spin={status.icon === 'loader'} />
           {status.label}
@@ -251,22 +258,28 @@ function NewCase() {
   const dialog = useRef<HTMLDialogElement>(null);
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
+  const [teams, setTeams] = useState<TeamTemplate[]>([]);
+  const [team, setTeam] = useState(DEFAULT_TEAM);
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
   const [template, setTemplate] = useState('');
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    // Without the list the case simply starts from Studio's own workflow.
+    // Without the lists the case simply starts as Studio's consulting team.
+    api.teamTemplates().then(setTeams, () => setTeams([]));
     api.workflowTemplates().then(setTemplates, () => setTemplates([]));
   }, [api]);
+
+  const chosen = teams.find((item) => item.id === team);
+  const ofTeam = templates.filter((item) => item.team === team);
 
   async function create(event: FormEvent) {
     event.preventDefault();
     setCreating(true);
     setError('');
     try {
-      const created = await api.createCase(name, description, template || undefined);
+      const created = await api.createCase(name, description, team, template || undefined);
       dialog.current?.close();
       window.location.hash = `#/ho-so/${created.id}`;
     } catch (reason) {
@@ -284,7 +297,7 @@ function NewCase() {
       <dialog ref={dialog} aria-labelledby="new-case-title">
         <form className="modal" onSubmit={create}>
           <div className="modal-h">
-            <h2 id="new-case-title">Tạo hồ sơ tư vấn</h2>
+            <h2 id="new-case-title">Tạo hồ sơ</h2>
             <button
               type="button"
               className="icon-btn"
@@ -327,19 +340,48 @@ function NewCase() {
               <span className="hint">Không bắt buộc. Người tiếp nhận sẽ hỏi thêm.</span>
             </div>
             <div className="field">
-              <label htmlFor="case-workflow">Đội và quy trình</label>
+              <label htmlFor="case-team">Đội</label>
+              <select
+                id="case-team"
+                aria-describedby="case-team-hint"
+                value={team}
+                onChange={(event) => {
+                  setTeam(event.target.value);
+                  setTemplate('');
+                }}
+              >
+                {teams.length === 0 && <option value={DEFAULT_TEAM}>Tư vấn</option>}
+                {teams.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name} ({item.agents.length} agent)
+                  </option>
+                ))}
+              </select>
+              {chosen && (
+                <span className="hint" id="case-team-hint">
+                  {chosen.description}
+                </span>
+              )}
+            </div>
+            <div className="field">
+              <label htmlFor="case-workflow">Quy trình</label>
               <select
                 id="case-workflow"
                 value={template}
                 onChange={(event) => setTemplate(event.target.value)}
               >
-                <option value="">Mặc định của Studio</option>
-                {templates.map((item) => (
+                <option value="">Mặc định của đội</option>
+                {ofTeam.map((item) => (
                   <option key={item.id} value={item.id}>
                     {item.name}
                   </option>
                 ))}
               </select>
+              {chosen && !template && (
+                <span className="hint">
+                  {chosen.steps.map((kind) => STEP_TITLES[kind]).join(' → ')} → Reviewer chấm
+                </span>
+              )}
             </div>
           </div>
           <div className="modal-f">

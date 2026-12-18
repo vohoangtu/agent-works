@@ -15,6 +15,7 @@ test('a saved workflow reads as its steps, then its reviewer', () => {
       { step: 'analysis', slot: 'analysis', pause: false, sections: [] },
     ],
     reviewer: 'analysis',
+    team: 'tu-van',
     created_at: '2026-12-17T00:00:00Z',
   };
   assert.equal(

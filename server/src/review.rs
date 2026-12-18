@@ -273,6 +273,11 @@ pub(crate) fn goal(targets: &[(Step, String)], context: &[&str], codes: &[&str])
         .map(|(step, file)| format!("{} ({file})", step.name()))
         .collect::<Vec<_>>()
         .join(", ");
+    // The example names a step really judged, so that no team's reviewer copies a foreign one.
+    let example = targets.first().map_or_else(
+        || "analysis".to_owned(),
+        |(step, _)| step.name().to_string(),
+    );
     let rules = CRITERIA
         .iter()
         .map(|criterion| {
@@ -293,8 +298,9 @@ pub(crate) fn goal(targets: &[(Step, String)], context: &[&str], codes: &[&str])
          Quy tắc:\n\
          - {REPORT_FILE} chỉ chứa JSON đúng mẫu này, một phần tử cho mỗi tài liệu được chấm, \
          đủ mọi tiêu chí của nó:\n\
-         {{\"reviews\":[{{\"step\":\"analysis\",\"criteria\":{{\"du_yeu_cau\":{{\"passed\":true,\
+         {{\"reviews\":[{{\"step\":\"{example}\",\"criteria\":{{\"du_yeu_cau\":{{\"passed\":true,\
          \"reason\":\"...\"}}}},\"missing\":[\"YC-2\"],\"fixes\":[\"...\"]}}]}}\n\
+         - step: đúng tên bước ghi trước dấu ngoặc ở «Chỉ chấm».\n\
          - reason: một đến hai câu tiếng Việt. missing: mã yêu cầu chưa được trả lời. fixes: \
          chỗ cần sửa, cụ thể.\n\
          - Chỉ đánh không đạt khi có lỗi thật khiến chủ dự án hiểu sai hoặc quyết định sai; góp \

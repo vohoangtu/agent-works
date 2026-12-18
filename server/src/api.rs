@@ -39,9 +39,9 @@ pub fn router(studio: Studio) -> Router {
             "/api/cases/{case}/workflow/template",
             post(save_workflow_template),
         )
-        .route("/api/team-template", get(team_template))
+        .route("/api/team-template", get(team_templates))
         .route(
-            "/api/team-template/{slot}",
+            "/api/team-template/{team}/{slot}",
             put(edit_team_template).delete(reset_team_template),
         )
         .route("/api/team-template/lessons", get(template_lessons))
@@ -406,31 +406,31 @@ async fn delete_template_lesson(
     Ok(StatusCode::NO_CONTENT)
 }
 
-async fn team_template(State(studio): State<Studio>) -> Result<impl IntoResponse> {
+async fn team_templates(State(studio): State<Studio>) -> Result<impl IntoResponse> {
     Ok(Json(
-        studio.blocking(|studio| studio.team_template()).await?,
+        studio.blocking(|studio| studio.team_templates()).await?,
     ))
 }
 
 async fn edit_team_template(
     State(studio): State<Studio>,
-    Path(slot): Path<String>,
+    Path((team, slot)): Path<(String, String)>,
     Json(data): Json<EditTemplateAgent>,
 ) -> Result<impl IntoResponse> {
     Ok(Json(
         studio
-            .blocking(move |studio| studio.edit_team_template(slot, data))
+            .blocking(move |studio| studio.edit_team_template(team, slot, data))
             .await?,
     ))
 }
 
 async fn reset_team_template(
     State(studio): State<Studio>,
-    Path(slot): Path<String>,
+    Path((team, slot)): Path<(String, String)>,
 ) -> Result<impl IntoResponse> {
     Ok(Json(
         studio
-            .blocking(move |studio| studio.reset_team_template(slot))
+            .blocking(move |studio| studio.reset_team_template(team, slot))
             .await?,
     ))
 }

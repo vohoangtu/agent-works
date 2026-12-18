@@ -323,6 +323,7 @@ async fn approved_lessons_reach_only_their_agent() {
     let template = get(&fixture, &studio, "/api/team-template/lessons".into()).await;
     assert_eq!(template.as_array().unwrap().len(), 1);
     assert_eq!(template[0]["slot"], "strategy");
+    assert_eq!(template[0]["team"], "tu-van");
     assert_eq!(template[0]["text"], edited);
     // The template of an agent slot still answers on its own path.
     get(&fixture, &studio, "/api/team-template".into()).await;
@@ -337,6 +338,18 @@ async fn approved_lessons_reach_only_their_agent() {
         inherited[0]["agent_id"],
         agent_of(&other_agents, "strategy").to_string()
     );
+    // A case of another team does not take the lessons of this one.
+    let (code, marketing) = fixture
+        .call(
+            &studio,
+            Method::POST,
+            "/api/cases",
+            Some(json!({"name": "Chiến dịch", "team": "marketing"})),
+        )
+        .await;
+    assert_eq!(code, StatusCode::CREATED, "{marketing}");
+    let marketing = lessons(&fixture, &studio, id(&marketing)).await;
+    assert!(marketing["lessons"].as_array().unwrap().is_empty());
 
     // Copying the inherited lesson back adds nothing new to the template.
     let (code, _) = decide(

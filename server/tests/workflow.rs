@@ -777,31 +777,36 @@ async fn templates_shape_new_cases_and_leave_old_ones_alone() {
     // CN-50: the owner changes the analyst of the team template.
     let mut persona = first_team[1]["persona"].clone();
     persona["name"] = json!("Nhà phân tích riêng");
-    for (slot, engine, expected) in [
-        ("ceo", "claude", StatusCode::NOT_FOUND),
-        ("analysis", "gpt", StatusCode::BAD_REQUEST),
+    for (path, engine, expected) in [
+        ("tu-van/ceo", "claude", StatusCode::NOT_FOUND),
+        ("marketing/analysis", "claude", StatusCode::NOT_FOUND),
+        ("ban-hang/analysis", "claude", StatusCode::NOT_FOUND),
+        ("tu-van/analysis", "gpt", StatusCode::BAD_REQUEST),
     ] {
         let (code, problem) = fixture
             .call(
                 &studio,
                 Method::PUT,
-                &format!("/api/team-template/{slot}"),
+                &format!("/api/team-template/{path}"),
                 Some(json!({"engine": engine, "persona": persona})),
             )
             .await;
-        assert_eq!(code, expected, "{slot}: {problem}");
+        assert_eq!(code, expected, "{path}: {problem}");
     }
     let (code, saved) = fixture
         .call(
             &studio,
             Method::PUT,
-            "/api/team-template/analysis",
+            "/api/team-template/tu-van/analysis",
             Some(json!({"engine": "codex", "model": "gpt-6.2-sol", "persona": persona})),
         )
         .await;
     assert_eq!(code, StatusCode::OK, "{saved}");
     assert_eq!(saved["model"], "gpt-6.2-sol");
-    let team = get(&fixture, &studio, "/api/team-template".into()).await;
+    let teams = get(&fixture, &studio, "/api/team-template".into()).await;
+    assert_eq!(teams[0]["id"], "tu-van");
+    assert_eq!(teams[0]["steps"], json!(["analysis", "strategy"]));
+    let team = &teams[0]["agents"];
     assert_eq!(team[1]["persona"]["name"], "Nhà phân tích riêng");
     assert!(team[1]["updated_at"].is_string());
     assert!(team[0]["updated_at"].is_null());
@@ -845,6 +850,7 @@ async fn templates_shape_new_cases_and_leave_old_ones_alone() {
     assert_eq!(code, StatusCode::CREATED, "{template}");
     assert_eq!(template["name"], "Chỉ chiến lược");
     assert_eq!(template["reviewer"], "analysis");
+    assert_eq!(template["team"], "tu-van");
     assert_eq!(save("chỉ CHIẾN lược").await.0, StatusCode::CONFLICT);
     assert_eq!(save("  ").await.0, StatusCode::BAD_REQUEST);
     assert_eq!(
@@ -898,11 +904,108 @@ async fn templates_shape_new_cases_and_leave_old_ones_alone() {
         workflow
     );
     let (code, reset) = fixture
-        .call(&studio, Method::DELETE, "/api/team-template/analysis", None)
+        .call(
+            &studio,
+            Method::DELETE,
+            "/api/team-template/tu-van/analysis",
+            None,
+        )
         .await;
     assert_eq!(code, StatusCode::OK, "{reset}");
     assert_eq!(reset["persona"], first_team[1]["persona"]);
     assert!(reset["updated_at"].is_null());
     let second_now = get(&fixture, &studio, format!("/api/cases/{second}/agents")).await;
     assert_eq!(second_now, second_team);
+}
+
+#[tokio::test]
+async fn other_teams_bring_their_own_roles_and_steps() {
+    let fixture = Fixture::new();
+    let studio = fixture.open(15);
+    let create = |body: Value| {
+        let fixture = &fixture;
+        let studio = &studio;
+        async move {
+            fixture
+                .call(studio, Method::POST, "/api/cases", Some(body))
+                .await
+        }
+    };
+    let (code, problem) = create(json!({"name": "Lạ", "team": "ban-hang"})).await;
+    assert_eq!(code, StatusCode::BAD_REQUEST, "{problem}");
+
+    let teams = get(&fixture, &studio, "/api/team-template".into()).await;
+    let ids: Vec<&str> = teams
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|team| team["id"].as_str().unwrap())
+        .collect();
+    assert_eq!(ids, ["tu-van", "marketing", "social"]);
+    assert_eq!(teams[2]["steps"], json!(["market", "channel"]));
+
+    for (team, steps, file) in [
+        (
+            "marketing",
+            ["market", "campaign"],
+            "Đo lường và điều chỉnh",
+        ),
+        ("social", ["market", "channel"], "Trụ cột nội dung"),
+    ] {
+        let (code, case) = create(json!({"name": team, "team": team})).await;
+        assert_eq!(code, StatusCode::CREATED, "{case}");
+        assert_eq!(case["team"], team);
+        let case = id(&case);
+        let agents = get(&fixture, &studio, format!("/api/cases/{case}/agents")).await;
+        let slots: Vec<&str> = agents
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|agent| agent["slot"].as_str().unwrap())
+            .collect();
+        assert_eq!(slots, ["intake", steps[0], steps[1], "reviewer"]);
+        let workflow = get(&fixture, &studio, format!("/api/cases/{case}/workflow")).await;
+        let shape: Vec<(&str, &Value)> = workflow["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|step| (step["kind"].as_str().unwrap(), &step["agent_id"]))
+            .collect();
+        assert_eq!(
+            shape,
+            [(steps[0], &agents[1]["id"]), (steps[1], &agents[2]["id"])]
+        );
+
+        confirm(&fixture, &studio, case, 0, "").await;
+        let (code, started) = run(&fixture, &studio, case, team, None).await;
+        assert_eq!(code, StatusCode::ACCEPTED, "{started}");
+        assert_eq!(settled(&fixture, &studio, case).await, ["passed", "passed"]);
+        let documents = get(
+            &fixture,
+            &studio,
+            format!("/api/cases/{case}/documents/{}", steps[1]),
+        )
+        .await;
+        assert!(documents[0]["content"].as_str().unwrap().contains(file));
+    }
+
+    // A workflow template belongs to the team of the case it came from.
+    let (_, first) = create(json!({"name": "Tư vấn"})).await;
+    let path = format!("/api/cases/{}/workflow/template", id(&first));
+    let (code, template) = fixture
+        .call(
+            &studio,
+            Method::POST,
+            &path,
+            Some(json!({"name": "Mặc định"})),
+        )
+        .await;
+    assert_eq!(code, StatusCode::CREATED, "{template}");
+    let (code, problem) =
+        create(json!({"name": "Lẫn", "team": "social", "workflow_template": template["id"]})).await;
+    assert_eq!(code, StatusCode::BAD_REQUEST, "{problem}");
+    let (code, case) =
+        create(json!({"name": "Theo mẫu", "workflow_template": template["id"]})).await;
+    assert_eq!(code, StatusCode::CREATED, "{case}");
+    assert_eq!(case["team"], "tu-van");
 }

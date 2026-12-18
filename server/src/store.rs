@@ -17,6 +17,7 @@ use crate::{
         Agent, Case, CaseSummary, DeleteCase, EditCase, EditPersona, Input, NewCase,
         RestorePersona, clean_model, clean_text,
     },
+    teams::INTAKE,
     templates, workflow,
 };
 
@@ -28,9 +29,12 @@ impl Studio {
         private_dir(&self.0.config.data_dir.join("runs"))?;
         let mut db = self.db()?;
         db.pragma_update(None, "journal_mode", "WAL")?;
+        // Rebuilding a table other tables point to needs foreign keys off; they are checked
+        // before the migration commits. The pragma does nothing inside a transaction.
+        db.pragma_update(None, "foreign_keys", "OFF")?;
         let txn = db.transaction_with_behavior(Immediate)?;
         let version: u32 = txn.pragma_query_value(None, "user_version", |row| row.get(0))?;
-        if version > 10 {
+        if version > 11 {
             return Err(Error::invalid(
                 "Phiên bản dữ liệu mới hơn bản Studio hiện tại.",
             ));
@@ -72,6 +76,18 @@ impl Studio {
             txn.execute_batch(include_str!("../migrations/010_lessons.sql"))?;
             txn.pragma_update(None, "user_version", 10)?;
         }
+        if version < 11 {
+            txn.execute_batch(include_str!("../migrations/011_teams.sql"))?;
+            txn.pragma_update(None, "user_version", 11)?;
+        }
+        let broken: Option<String> = txn
+            .query_row("PRAGMA foreign_key_check", [], |row| row.get(0))
+            .optional()?;
+        if let Some(table) = broken {
+            return Err(Error::invalid(format!(
+                "Dữ liệu hỏng liên kết ở bảng {table}, Studio không nâng cấp."
+            )));
+        }
         self.load_settings(&txn)?;
         self.recover_runs(&txn)?;
         self.recover_inputs(&txn)?;
@@ -101,14 +117,17 @@ impl Studio {
         let created_at = now();
         let mut db = self.db()?;
         let txn = db.transaction_with_behavior(Immediate)?;
+        let chosen =
+            templates::new_case_team(&txn, request.team.as_deref(), request.workflow_template)?;
         txn.execute(
-            "INSERT INTO cases (id, name, description, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?4)",
-            params![id, request.name, request.description, created_at],
+            "INSERT INTO cases (id, name, description, created_at, updated_at, team)
+             VALUES (?1, ?2, ?3, ?4, ?4, ?5)",
+            params![id, request.name, request.description, created_at, chosen.id],
         )?;
-        // A new case copies the team template (CN-50) and, when chosen, a saved workflow (CN-21).
+        // A new case copies its team's template (CN-50, CN-57) and, when chosen, a saved
+        // workflow (CN-21).
         let mut team = Vec::new();
-        for template in templates::team(&txn)? {
+        for template in templates::team(&txn, chosen)? {
             let agent = Agent {
                 id: Uuid::new_v4(),
                 slot: template.slot,
@@ -133,7 +152,7 @@ impl Studio {
                     agent.model
                 ],
             )?;
-            lessons::copy_template(&txn, id, &agent, &created_at)?;
+            lessons::copy_template(&txn, id, chosen.id, &agent, &created_at)?;
             team.push(agent);
         }
         let slots: std::collections::HashMap<String, Uuid> = team
@@ -141,9 +160,9 @@ impl Studio {
             .map(|agent| (agent.slot.clone(), agent.id))
             .collect();
         let (mut steps, reviewer) =
-            templates::new_case_steps(&txn, request.workflow_template, &slots)?;
+            templates::new_case_steps(&txn, chosen, request.workflow_template, &slots)?;
         workflow::number_steps(&txn, id, &mut steps)?;
-        workflow::write_steps(&txn, id, slots.get("intake").copied(), &steps, reviewer)?;
+        workflow::write_steps(&txn, id, slots.get(INTAKE).copied(), &steps, reviewer)?;
 
         let workspace = self.workspace(id);
         let stage = tempfile::tempdir_in(workspace.parent().expect("workspaces root"))?;
@@ -168,6 +187,7 @@ impl Studio {
             id,
             name: request.name,
             description: request.description,
+            team: chosen.id.into(),
             updated_at: created_at.clone(),
             created_at,
             archived_at: None,
@@ -316,7 +336,7 @@ impl Studio {
             "SELECT a.id, a.slot, p.version, p.engine, p.created_at, p.profile, p.model
              FROM agents a JOIN persona_versions p ON p.agent_id = a.id AND p.version = a.version
              WHERE a.case_id = ?1
-             ORDER BY CASE a.slot WHEN 'intake' THEN 1 WHEN 'analysis' THEN 2 WHEN 'strategy' THEN 3 ELSE 4 END",
+             ORDER BY CASE a.slot WHEN 'intake' THEN 0 WHEN 'reviewer' THEN 2 ELSE 1 END, a.rowid",
         )?;
         let rows = stmt.query_map([case_id], read_agent)?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
@@ -504,7 +524,7 @@ fn read_input(row: &Row<'_>) -> rusqlite::Result<Input> {
     })
 }
 
-const CASE_FIELDS: &str = "id, name, description, created_at, updated_at, archived_at";
+const CASE_FIELDS: &str = "id, name, description, created_at, updated_at, archived_at, team";
 
 fn find_case(db: &Connection, id: Uuid) -> Result<Case> {
     db.query_row(
@@ -534,6 +554,7 @@ fn read_case(row: &Row<'_>) -> rusqlite::Result<Case> {
         created_at: row.get(3)?,
         updated_at: row.get(4)?,
         archived_at: row.get(5)?,
+        team: row.get(6)?,
     })
 }
 

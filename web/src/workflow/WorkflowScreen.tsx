@@ -607,10 +607,9 @@ function StepDialog({
   onDone: (name: string, agent: string, kind: Kind) => void;
 }) {
   const [name, setName] = useState(initial);
-  const [agent, setAgent] = useState(
-    writers?.find((item) => item.slot === 'analysis')?.id ?? writers?.[0]?.id ?? '',
-  );
-  const [kind, setKind] = useState<Kind>('analysis');
+  // The first writer and template of the case's own team, whatever team it is.
+  const [agent, setAgent] = useState(writers?.[0]?.id ?? '');
+  const [kind, setKind] = useState<Kind>(workflow?.steps[0]?.kind ?? 'analysis');
   const [problem, setProblem] = useState('');
 
   function submit(event: FormEvent) {

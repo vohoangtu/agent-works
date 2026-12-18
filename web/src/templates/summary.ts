@@ -21,6 +21,9 @@ export function describeTemplate(
 export const STEP_TITLES: Record<Kind, string> = {
   analysis: 'Phân tích nghiệp vụ',
   strategy: 'Phương án chiến lược',
+  market: 'Nghiên cứu thị trường',
+  campaign: 'Kế hoạch chiến dịch',
+  channel: 'Kế hoạch kênh và nội dung',
 };
 
 /** The owner's name of a saved step, or its template's title. */

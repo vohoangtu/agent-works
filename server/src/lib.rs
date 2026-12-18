@@ -16,6 +16,7 @@ mod runner;
 mod runs;
 mod store;
 mod system;
+mod teams;
 mod templates;
 mod web;
 mod workflow;

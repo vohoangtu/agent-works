@@ -1559,6 +1559,12 @@ input.switch:checked::after {
   margin: 0;
   font-size: 1.02rem;
 }
+.case-card .case-team {
+  display: block;
+  margin-top: 2px;
+  color: var(--faint);
+  font-size: 0.8rem;
+}
 .case-card p {
   display: -webkit-box;
   margin: 0;

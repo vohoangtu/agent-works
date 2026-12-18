@@ -140,6 +140,17 @@ case "$goal" in
           : >forgot
           set -- 'Tóm tắt vấn đề' 'Các phương án'
         fi ;;
+      thi-truong.md|thi-truong-[0-9]*.md)
+        set -- 'Bối cảnh và mục tiêu' 'Khách hàng mục tiêu' 'Đối thủ và điểm khác biệt' \
+          'Kênh tiếp cận' 'Thông điệp chính' 'Truy vết YC' 'Câu hỏi mở' ;;
+      chien-dich.md|chien-dich-[0-9]*.md)
+        ls "$sources" | grep -q '^thi-truong'
+        set -- 'Mục tiêu và chỉ số' 'Các phương án' 'Bảng so sánh' 'Đề xuất và lý do' \
+          'Lịch triển khai' 'Ngân sách và nguồn lực' 'Đo lường và điều chỉnh' 'Truy vết YC' 'Câu hỏi mở' ;;
+      kenh-noi-dung.md|kenh-noi-dung-[0-9]*.md)
+        ls "$sources" | grep -q '^thi-truong'
+        set -- 'Mục tiêu và chỉ số' 'Kênh và định dạng' 'Trụ cột nội dung' 'Lịch đăng' \
+          'Trả lời bình luận và tin nhắn' 'Đo lường và điều chỉnh' 'Truy vết YC' 'Câu hỏi mở' ;;
     esac
     for section do
       printf '## %s\nDựa trên %s\n' "$section" "$codes"
@@ -179,7 +190,7 @@ case "$goal" in
         first='{"passed":false,"reason":"Thiếu phương án rẻ."}'
       fi
       criteria="\"du_yeu_cau\":$first,\"nhat_quan\":$ok,\"khong_bia\":$ok,\"cau_hoi_mo\":$ok"
-      if [ "$kind" = strategy ]; then criteria="$criteria,\"so_sanh\":$ok"; fi
+      case "$kind" in strategy|campaign) criteria="$criteria,\"so_sanh\":$ok" ;; esac
       entries="$entries${entries:+,}{\"step\":\"$target\",\"criteria\":{$criteria}}"
     done
     printf '{"reviews":[%s]}\n' "$entries" >"$file"

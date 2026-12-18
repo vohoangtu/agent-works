@@ -22,6 +22,7 @@ use crate::{
     review::{self, Decision, Judgement, REPORT_FILE, Review, Target, Verdict},
     runs::{RunRequest, RunStatus, RunSummary, find_run, queue_run},
     store::{find_agent, now, require_case, touch_case},
+    teams::Team,
 };
 
 /// A document template Studio knows how to write (CN-20).
@@ -30,6 +31,12 @@ use crate::{
 pub enum Kind {
     Analysis,
     Strategy,
+    /// Market research, written by Marketing and Social (CN-57).
+    Market,
+    /// A campaign plan comparing 2 to 3 directions (Marketing).
+    Campaign,
+    /// A channel and content plan (Social).
+    Channel,
 }
 
 /// A document step of a case's workflow: its template, and which of the case's steps with
@@ -123,6 +130,66 @@ const STRATEGY: Template = Template {
                dùng thêm tiêu đề `### `.",
 };
 
+const MARKET: Template = Template {
+    name: "market",
+    title: "Nghiên cứu thị trường",
+    stem: "thi-truong",
+    sections: &[
+        "Bối cảnh và mục tiêu",
+        "Khách hàng mục tiêu",
+        "Đối thủ và điểm khác biệt",
+        "Kênh tiếp cận",
+        "Thông điệp chính",
+        TRACE,
+        QUESTIONS,
+    ],
+    choices: None,
+    guidance: "Mô tả khách hàng mục tiêu bằng nhu cầu, nỗi lo và nơi họ tìm thông tin. Số liệu \
+               thị trường phải có nguồn, hoặc ghi «ước tính, chưa kiểm chứng».",
+};
+
+const CAMPAIGN: Template = Template {
+    name: "campaign",
+    title: "Kế hoạch chiến dịch",
+    stem: "chien-dich",
+    sections: &[
+        "Mục tiêu và chỉ số",
+        CHOICES,
+        "Bảng so sánh",
+        "Đề xuất và lý do",
+        "Lịch triển khai",
+        "Ngân sách và nguồn lực",
+        "Đo lường và điều chỉnh",
+        TRACE,
+        QUESTIONS,
+    ],
+    choices: Some(CHOICES),
+    guidance: "Mục tiêu và chỉ số nêu con số đo được và thời hạn. Mục Các phương án có 2 đến 3 \
+               hướng chiến dịch, mỗi hướng là một tiêu đề `### `, bên trong nêu kênh, thông \
+               điệp, lợi ích, hạn chế, rủi ro, nguồn lực bằng nhãn in đậm, không dùng thêm \
+               tiêu đề `### `.",
+};
+
+const CHANNEL: Template = Template {
+    name: "channel",
+    title: "Kế hoạch kênh và nội dung",
+    stem: "kenh-noi-dung",
+    sections: &[
+        "Mục tiêu và chỉ số",
+        "Kênh và định dạng",
+        "Trụ cột nội dung",
+        "Lịch đăng",
+        "Trả lời bình luận và tin nhắn",
+        "Đo lường và điều chỉnh",
+        TRACE,
+        QUESTIONS,
+    ],
+    choices: None,
+    guidance: "Lịch đăng là bảng theo tuần: ngày, kênh, định dạng, chủ đề. Mục Trả lời bình \
+               luận và tin nhắn ghi loại nào được tự trả lời, loại nào chuyển cho chủ dự án và \
+               trong bao lâu.",
+};
+
 const CONFIRMED_FILE: &str = "yeu-cau-da-xac-nhan.md";
 const FEEDBACK_FILE: &str = "nhan-xet.md";
 const MAX_DOCUMENT: usize = 512 * 1024;
@@ -136,12 +203,21 @@ pub(crate) const MAX_FIXES: u32 = 5;
 const MAX_STEPS: usize = 12;
 
 impl Kind {
-    const ALL: [Self; 2] = [Self::Analysis, Self::Strategy];
+    const ALL: [Self; 5] = [
+        Self::Analysis,
+        Self::Strategy,
+        Self::Market,
+        Self::Campaign,
+        Self::Channel,
+    ];
 
     fn template(self) -> &'static Template {
         match self {
             Self::Analysis => &ANALYSIS,
             Self::Strategy => &STRATEGY,
+            Self::Market => &MARKET,
+            Self::Campaign => &CAMPAIGN,
+            Self::Channel => &CHANNEL,
         }
     }
 }
@@ -150,7 +226,8 @@ impl Step {
     pub const ANALYSIS: Self = Self::first(Kind::Analysis);
     pub const STRATEGY: Self = Self::first(Kind::Strategy);
 
-    const fn first(kind: Kind) -> Self {
+    /// The first step of a template, which the role of the same slot writes by default.
+    pub(crate) const fn first(kind: Kind) -> Self {
         Self { kind, n: 1 }
     }
 
@@ -1331,9 +1408,9 @@ pub(crate) fn number_steps(
     Ok(())
 }
 
-/// The document steps of a new case that starts from no saved workflow.
-pub(crate) fn default_steps() -> impl Iterator<Item = Step> {
-    [Step::ANALYSIS, Step::STRATEGY].into_iter()
+/// The document steps of a new case of the team that starts from no saved workflow.
+pub(crate) fn default_steps(team: &Team) -> impl Iterator<Item = Step> + use<> {
+    team.steps.iter().map(|&kind| Step::first(kind))
 }
 
 /// Writes the whole workflow of a case: the conversation and the owner's confirmation first,

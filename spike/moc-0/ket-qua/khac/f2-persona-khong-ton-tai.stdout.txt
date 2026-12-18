@@ -1,0 +1,14 @@
+🚀 Dispatching goal to Agent [x]: x
+⚡ Using engine: claude
+🛡️  Active Sandbox Driver: bubblewrap
+
+🔹 [Executing Step]: Look for the real requirement behind goal "x"
+
+🔹 [Executing Step]: Report the blocker and request a clear goal
+
+🏁 Mission Finished with Status: Completed
+⏱️  Duration: 43880ms | Engine: claude
+
+🔍 Verification Report (2 checks):
+  [#1 ❌ FAIL] Manual review required: The report lists the files inspected and either quotes a concrete objective with its file path or states that none was found, noting any file that was not read. No workspace file has been modified.
+  [#2 ❌ FAIL] Manual review required: The message states whether an objective was found, claims no implementation work, and asks either for the four missing details or for confirmation of the quoted objective.

@@ -1,0 +1,6 @@
+lan_thu=t3-claude-ghi
+engine=claude-ghi
+them=
+ma_thoat=0
+giay=179.1
+stdout_dong=142 stderr_dong=0

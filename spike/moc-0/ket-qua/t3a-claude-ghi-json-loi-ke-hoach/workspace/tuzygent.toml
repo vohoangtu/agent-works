@@ -1,0 +1,5 @@
+# Mốc 0: engine "generic" bọc claude CLI, thêm quyền sửa file (acceptEdits) mà engine claude dựng sẵn không có.
+[engines.claude-ghi]
+kind = "generic"
+binary_path = "/home/vohoangtu/.local/state/omarchy/agent-accounts/bin/claude"
+args = ["-p", "{prompt}", "--output-format", "json", "--permission-mode", "acceptEdits"]

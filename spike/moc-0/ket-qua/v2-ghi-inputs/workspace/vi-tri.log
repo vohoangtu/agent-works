@@ -1,0 +1,3 @@
+VITRI pwd=/tmp/aw-moc0/ws-v2-ghi-inputs HOME=/root pid1=bwrap
+GHI_INPUTS=LOI
+SUA_TOML=OK

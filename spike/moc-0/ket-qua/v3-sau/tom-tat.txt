@@ -1,0 +1,6 @@
+lan_thu=v3-sau
+engine=thu-antigravity
+them=--engines-config /home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/cau-hinh/studio.toml --single-step
+ma_thoat=0
+giay=0.0
+stdout_dong=13 stderr_dong=0

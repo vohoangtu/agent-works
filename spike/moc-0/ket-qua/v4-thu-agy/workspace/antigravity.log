@@ -1,0 +1,7 @@
+--- lan goi, tham so dau: -p
+agy_tren_PATH=khong
+khong: /home/vohoangtu/.local/bin/agy
+co: /root/.gemini
+khong: /home/vohoangtu/.gemini
+khong: /root/.claude
+khong: /root/.codex

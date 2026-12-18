@@ -1,0 +1,1685 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentWorkspace · Demo</title>
+<meta name="description" content="Demo giao diện AgentWorkspace: văn phòng tư vấn AI riêng, theo BUSINESS.md và FUNCTIONS.md. Dữ liệu mô phỏng.">
+<style>
+/* Hệ thiết kế: Flat, teal + cam, Inter (theo ui-ux-pro-max). Mọi màu qua token. */
+:root{
+  --bg:#FBFDFD; --surface:#FFFFFF; --surface-2:#F3F8F7; --surface-3:#E8F0EF;
+  --text:#10201F; --muted:#4A5B5B; --faint:#5E6F6F; --border:#E0EAE8; --border-strong:#B5C9C6;
+  --primary:#0F766E; --primary-hover:#115E59; --on-primary:#FFFFFF; --primary-soft:#EAF7F4; --ring:#0D9488;
+  --accent:#C2410C; --accent-soft:#FFF0E5;
+  --ok:#15803D; --ok-soft:#E6F5EA; --warn:#92400E; --warn-soft:#FEF3D7;
+  --err:#B91C1C; --err-soft:#FDECEC; --info:#1D4ED8; --info-soft:#E8EEFD;
+  --log-bg:#F6FAF9; --log-text:#1E3331; --log-dim:#5F7572; --log-ok:#15803D; --log-warn:#92400E; --log-err:#B91C1C; --log-sec:#1D4ED8;
+  --font:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  --dur:180ms; --ease:cubic-bezier(.2,.7,.2,1);
+  --z-top:20; --z-drawer:40; --z-toast:100;
+  color-scheme:light;
+}
+[data-theme="dark"]{
+  --bg:#0A1413; --surface:#101D1C; --surface-2:#152625; --surface-3:#1C3230; --text:#E4EFED; --muted:#A3B7B4; --faint:#88A09C;
+  --border:#22403C; --border-strong:#2F5752;
+  --primary:#2DD4BF; --primary-hover:#5EEAD4; --on-primary:#042F2E; --primary-soft:#0F3431; --ring:#5EEAD4;
+  --accent:#FDBA74; --accent-soft:#3A2414;
+  --ok:#86EFAC; --ok-soft:#12301D; --warn:#FCD34D; --warn-soft:#33290B;
+  --err:#FCA5A5; --err-soft:#3A1717; --info:#A5C8FD; --info-soft:#14264A;
+  --log-bg:#050C0B; --log-text:#D5E6E3; --log-dim:#8FA9A5; --log-ok:#86EFAC; --log-warn:#FCD34D; --log-err:#FCA5A5; --log-sec:#93C5FD; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html{font-size:16px;-webkit-text-size-adjust:100%}
+body{margin:0;font-family:var(--font);font-size:.9375rem;line-height:1.55;color:var(--text);background:var(--bg);font-feature-settings:"cv11","ss01";}
+@media (max-width:767px){body{font-size:1rem}}
+a{color:var(--primary)}
+h1,h2,h3{line-height:1.25;margin:0;text-wrap:balance}
+h1{font-size:1.5rem;font-weight:700}
+h2{font-size:1.125rem;font-weight:650}
+h3{font-size:1rem;font-weight:600}
+p{margin:0 0 var(--s3)}
+.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.i-sm{width:15px;height:15px}
+.i-lg{width:22px;height:22px}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.skip{position:absolute;left:8px;top:-60px;background:var(--primary);color:var(--on-primary);padding:8px 14px;border-radius:var(--r-sm);z-index:200}
+.skip:focus{top:8px}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .faint{color:var(--faint)}
+.mono{font-family:var(--mono);font-size:.85em}
+code{font-family:var(--mono);font-size:.85em;background:var(--surface-2);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+
+/* ---------- Shell ---------- */
+.app{display:grid;grid-template-columns:272px 1fr;min-height:100dvh}
+.side{position:sticky;top:0;height:100dvh;overflow-y:auto;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:var(--s4) var(--s3)}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 16px;text-decoration:none;color:var(--text)}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:var(--primary);color:var(--on-primary);display:grid;place-items:center;font-weight:800;font-size:14px;letter-spacing:.5px}
+.brand b{display:block;font-size:.98rem}
+.brand small{display:block;color:var(--muted);font-size:.78rem}
+.nav-group{margin-top:var(--s3)}
+.nav-label{font-size:.72rem;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);padding:6px 10px;display:flex;justify-content:space-between;align-items:center}
+.nav-item{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:8px;color:var(--text);text-decoration:none;font-weight:500;transition:background var(--dur) var(--ease)}
+.nav-item:hover{background:var(--surface-2)}
+.nav-item.is-active{background:var(--primary-soft);color:var(--primary);font-weight:650}
+.nav-item .i{color:var(--muted)} .nav-item.is-active .i{color:var(--primary)}
+.nav-item span.lbl{flex:1;min-width:0}
+.nav-sub{margin-left:14px;padding-left:10px;border-left:2px solid var(--border)}
+.nav-case{font-size:.8rem;color:var(--muted);padding:4px 10px 2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-badge{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--accent);color:#fff;font-size:.75rem;font-weight:700;display:grid;place-items:center}
+[data-theme="dark"] .nav-badge{color:#1b0c02}
+.nav-later .nav-item{color:var(--muted);font-weight:450;min-height:36px;font-size:.88rem}
+.tag-later{font-size:.68rem;font-weight:650;border:1px solid var(--border-strong);color:var(--muted);border-radius:999px;padding:0 6px}
+.side-foot{margin-top:auto;padding-top:var(--s4);border-top:1px solid var(--border);display:grid;gap:6px}
+.switch-row{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px;padding:4px 10px;border-radius:8px}
+.switch-row:hover{background:var(--surface-2)}
+.switch{appearance:none;width:38px;height:22px;border-radius:11px;background:var(--border-strong);position:relative;cursor:pointer;transition:background var(--dur);flex:none;margin:0}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:transform var(--dur) var(--ease)}
+.switch:checked{background:var(--primary)} .switch:checked::after{transform:translateX(16px)}
+.main{min-width:0;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:var(--z-top);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:var(--s3);padding:10px var(--s5);min-height:60px}
+.crumbs{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.875rem;color:var(--muted);min-width:0;flex:1}
+.crumbs a{color:var(--muted);text-decoration:none} .crumbs a:hover{color:var(--primary);text-decoration:underline}
+.crumbs [aria-current]{color:var(--text);font-weight:600}
+.crumbs a{max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:767px){.crumbs{flex-wrap:nowrap}.crumbs>a,.crumbs>svg{display:none}.crumbs [aria-current]{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+.menu-btn{display:none}
+.content{padding:var(--s5);max-width:1320px;width:100%;margin:0 auto;flex:1}
+.page-head{display:flex;gap:var(--s4);align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-bottom:var(--s5)}
+.page-head p{margin:6px 0 0;color:var(--muted);max-width:70ch}
+.scrim{display:none}
+@media (max-width:1023px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(300px,86vw);z-index:var(--z-drawer);transform:translateX(-105%);transition:transform 220ms var(--ease);box-shadow:0 0 40px rgba(0,0,0,.18)}
+  body.nav-open .side{transform:none}
+  body.nav-open .scrim{display:block;position:fixed;inset:0;background:rgba(5,15,14,.45);z-index:calc(var(--z-drawer) - 1)}
+  .menu-btn{display:inline-flex}
+  .top{padding:8px var(--s4)}
+  .content{padding:var(--s4)}
+}
+
+/* ---------- Components ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-weight:600;font-size:.9rem;cursor:pointer;text-decoration:none;transition:background var(--dur) var(--ease),border-color var(--dur),color var(--dur);touch-action:manipulation;white-space:nowrap}
+.btn:hover{background:var(--surface-2)}
+.btn:active{background:var(--surface-3)}
+.btn.primary{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.btn.danger{color:var(--err);border-color:color-mix(in srgb,var(--err) 45%,transparent)}
+.btn.danger:hover{background:var(--err-soft)}
+.btn.danger-solid{background:var(--err);border-color:var(--err);color:#fff}
+[data-theme="dark"] .btn.danger-solid{color:#2a0707}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--surface-2)}
+.btn.sm{min-height:32px;padding:4px 10px;font-size:.83rem}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
+.icon-btn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--text);cursor:pointer}
+.icon-btn:hover{background:var(--surface-2)}
+.btn-row{display:flex;gap:var(--s2);flex-wrap:wrap;align-items:center}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--s5)}
+.card.tight{padding:var(--s4)}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:var(--s3);margin-bottom:var(--s4);flex-wrap:wrap}
+.card-h h2{display:flex;align-items:center;gap:8px}
+.grid{display:grid;gap:var(--s4)}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (max-width:1100px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:767px){.g2,.g3{grid-template-columns:1fr}}
+.badge{display:inline-flex;align-items:center;gap:5px;padding:2px 9px 2px 7px;border-radius:999px;font-size:.78rem;font-weight:650;line-height:1.6;white-space:nowrap;border:1px solid transparent}
+.badge .i{width:14px;height:14px}
+.t-ok{background:var(--ok-soft);color:var(--ok)} .t-run{background:var(--primary-soft);color:var(--primary)}
+.t-wait{background:var(--accent-soft);color:var(--accent)} .t-warn{background:var(--warn-soft);color:var(--warn)}
+.t-err{background:var(--err-soft);color:var(--err)} .t-info{background:var(--info-soft);color:var(--info)}
+.t-muted{background:var(--surface-2);color:var(--muted);border-color:var(--border)}
+.spin{animation:spin 1.1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cn{display:none;font-family:var(--mono);font-size:.68rem;font-weight:600;color:var(--info);border:1px dashed color-mix(in srgb,var(--info) 55%,transparent);background:var(--info-soft);padding:0 5px;border-radius:4px;vertical-align:middle;white-space:nowrap;line-height:1.6;text-decoration:none}
+body.show-cn .cn{display:inline-block}
+.cns{display:inline-flex;gap:4px;flex-wrap:wrap;vertical-align:middle}
+.demo-note{border:1.5px dashed var(--border-strong);border-radius:var(--r);padding:var(--s3) var(--s4);background:var(--surface-2);font-size:.86rem;color:var(--muted)}
+.demo-note b{color:var(--text)}
+.alert{display:flex;gap:var(--s3);align-items:flex-start;padding:var(--s3) var(--s4);border-radius:var(--r);border:1px solid}
+.alert .i{margin-top:2px}
+.alert.warn{background:var(--warn-soft);border-color:color-mix(in srgb,var(--warn) 35%,transparent);color:var(--text)} .alert.warn .i{color:var(--warn)}
+.alert.wait{background:var(--accent-soft);border-color:color-mix(in srgb,var(--accent) 35%,transparent)} .alert.wait .i{color:var(--accent)}
+.alert.info{background:var(--info-soft);border-color:color-mix(in srgb,var(--info) 30%,transparent)} .alert.info .i{color:var(--info)}
+.alert.err{background:var(--err-soft);border-color:color-mix(in srgb,var(--err) 35%,transparent)} .alert.err .i{color:var(--err)}
+.alert.ok{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 35%,transparent)} .alert.ok .i{color:var(--ok)}
+.alert p{margin:2px 0 0;color:var(--muted)}
+.alert .grow{flex:1;min-width:0}
+.field{display:grid;gap:6px;margin-bottom:var(--s4)}
+.field label,.label{font-weight:600;font-size:.875rem}
+.req{color:var(--err)}
+.hint{font-size:.82rem;color:var(--muted)}
+.err-msg{font-size:.82rem;color:var(--err);display:flex;gap:6px;align-items:center}
+.input,.select,.textarea{width:100%;min-height:42px;padding:9px 12px;border-radius:8px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:.95rem}
+.textarea{min-height:96px;resize:vertical;line-height:1.5}
+.input:focus,.select:focus,.textarea:focus{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 28%,transparent)}
+.input[aria-invalid="true"],.textarea[aria-invalid="true"]{border-color:var(--err)}
+.input[readonly]{background:var(--surface-2);color:var(--muted)}
+.chips{display:flex;gap:var(--s2);flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid var(--border-strong);background:var(--surface);color:var(--text);font:inherit;font-size:.86rem;font-weight:550;cursor:pointer}
+.chip:hover{background:var(--surface-2)}
+.chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+.chip .cnt{font-variant-numeric:tabular-nums;opacity:.8}
+.tabs{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--border);margin-bottom:var(--s4)}
+.tab{display:inline-flex;align-items:center;gap:6px;min-height:42px;padding:8px 12px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:inherit;font-weight:600;font-size:.9rem;cursor:pointer;white-space:nowrap;text-decoration:none}
+.tab:hover{color:var(--text)}
+.tab[aria-selected="true"]{color:var(--primary);border-bottom-color:var(--primary)}
+.tab .cns,.btn-row .cns,h1 .cns,h2 .cns{align-self:center}
+.tab .cn{font-size:.62rem;padding:0 3px}
+.tbl-wrap{position:relative;overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);margin:0 0 var(--s4)}
+table{border-collapse:collapse;width:100%;font-size:.9rem}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+th{background:var(--surface-2);font-weight:650;font-size:.82rem;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.empty{text-align:center;padding:var(--s7) var(--s4);color:var(--muted)}
+.empty .i{width:36px;height:36px;color:var(--faint);margin-bottom:var(--s3)}
+.empty h3{color:var(--text);margin-bottom:6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:.9rem;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:550}
+.avatar{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:.78rem;flex:none;background:var(--primary-soft);color:var(--primary)}
+.avatar.me{background:var(--accent-soft);color:var(--accent)}
+.avatar.a2{background:var(--info-soft);color:var(--info)} .avatar.a3{background:var(--warn-soft);color:var(--warn)} .avatar.a4{background:var(--ok-soft);color:var(--ok)}
+hr.sep{border:0;border-top:1px solid var(--border);margin:var(--s4) 0}
+.danger-zone{border-color:color-mix(in srgb,var(--err) 40%,var(--border))}
+
+/* ---------- Case list ---------- */
+.toolbar{display:flex;gap:var(--s3);flex-wrap:wrap;align-items:center;margin-bottom:var(--s4)}
+.search{position:relative;flex:1;min-width:220px;max-width:380px}
+.search .i{position:absolute;left:12px;top:12px;color:var(--faint)}
+.search .input{padding-left:38px}
+.case-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:var(--s4)}
+.case-card{display:flex;flex-direction:column;gap:var(--s3);background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:var(--s4) var(--s5);text-decoration:none;color:var(--text);transition:border-color var(--dur) var(--ease),background var(--dur)}
+.case-card:hover{border-color:var(--primary)}
+.case-card h3{font-size:1.02rem}
+.case-card p{margin:0;color:var(--muted);font-size:.88rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.case-card .why{font-size:.85rem;font-weight:600;color:var(--accent);display:flex;gap:6px;align-items:center}
+.case-card .foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--faint);margin-top:auto}
+.dots{display:flex;gap:4px;align-items:center}
+.dot{width:18px;height:6px;border-radius:3px;background:var(--surface-3)}
+.dot.ok{background:var(--ok)} .dot.run{background:var(--primary)} .dot.wait{background:var(--accent)} .dot.warn{background:var(--warn)}
+
+/* ---------- Stepper ---------- */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.step{display:grid;grid-template-columns:40px 1fr;gap:var(--s3);position:relative;padding-bottom:var(--s4)}
+.step:not(:last-child)::before{content:"";position:absolute;left:19px;top:40px;bottom:0;width:2px;background:var(--border)}
+.step-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--border-strong);background:var(--surface);color:var(--muted);z-index:1}
+.step.s-ok .step-ic{border-color:var(--ok);color:var(--ok);background:var(--ok-soft)}
+.step.s-run .step-ic{border-color:var(--primary);color:var(--primary);background:var(--primary-soft)}
+.step.s-wait .step-ic{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.step.s-warn .step-ic{border-color:var(--warn);color:var(--warn);background:var(--warn-soft)}
+.step.s-info .step-ic{border-color:var(--info);color:var(--info);background:var(--info-soft)}
+.step-body{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:var(--s3) var(--s4)}
+.step.is-focus .step-body{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 15%,transparent)}
+.step-top{display:flex;gap:var(--s2);align-items:center;justify-content:space-between;flex-wrap:wrap}
+.step-top h3{display:flex;gap:8px;align-items:center;font-size:.98rem}
+.step-meta{font-size:.84rem;color:var(--muted);margin-top:4px;display:flex;gap:6px 14px;flex-wrap:wrap}
+.step-review{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.step-actions{margin-top:10px}
+.star{color:var(--accent)}
+.mini-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.mini-step{display:flex;align-items:center;gap:10px;font-size:.9rem;padding:7px 10px;border-radius:8px;background:var(--surface-2)}
+.mini-step .grow{flex:1;min-width:0}
+
+/* ---------- Log ---------- */
+.log{background:var(--log-bg);color:var(--log-text);border:1px solid var(--border);font-family:var(--mono);font-size:.8rem;line-height:1.65;border-radius:var(--r);padding:var(--s3) var(--s4);height:340px;overflow:auto;margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.log .ts{color:var(--log-dim)} .log .ok{color:var(--log-ok)} .log .warn{color:var(--log-warn)} .log .err{color:var(--log-err)} .log .sec{color:var(--log-sec)}
+.log-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:.8rem;font-weight:650;color:var(--primary)}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* ---------- Chat ---------- */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);gap:var(--s4);height:calc(100dvh - 60px - 2*var(--s5) - 74px);min-height:520px}
+.pane{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);display:flex;flex-direction:column;min-height:0}
+.pane-h{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:var(--s3) var(--s4);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.pane-b{flex:1;overflow-y:auto;padding:var(--s4);min-height:0}
+.msgs{display:grid;gap:var(--s4)}
+.msg{display:flex;gap:var(--s3);max-width:760px}
+.msg.me{flex-direction:row-reverse;margin-left:auto}
+.bubble{background:var(--surface-2);border-radius:4px 14px 14px 14px;padding:10px 14px;min-width:0}
+.msg.me .bubble{background:var(--primary-soft);border-radius:14px 4px 14px 14px}
+.bubble .who{font-size:.78rem;font-weight:650;color:var(--muted);margin-bottom:2px;display:flex;gap:8px}
+.bubble p{margin:0 0 6px} .bubble p:last-child{margin:0}
+.att{display:inline-flex;gap:6px;align-items:center;font-size:.82rem;padding:3px 10px;border-radius:999px;background:var(--surface);border:1px solid var(--border);margin-top:6px}
+.sys-ev{text-align:center;font-size:.8rem;color:var(--muted);display:flex;align-items:center;gap:10px}
+.sys-ev::before,.sys-ev::after{content:"";flex:1;border-top:1px dashed var(--border-strong)}
+.typing{display:flex;gap:8px;align-items:center;font-size:.86rem;color:var(--muted)}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--faint);display:inline-block;animation:pulse 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.2s} .typing i:nth-child(3){animation-delay:.4s}
+.composer{border-top:1px solid var(--border);padding:var(--s3)}
+.composer-box{display:flex;gap:var(--s2);align-items:flex-end;border:1px solid var(--border-strong);border-radius:12px;padding:6px;background:var(--surface)}
+.composer-box:focus-within{border-color:var(--ring);box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 25%,transparent)}
+.composer textarea{flex:1;border:0;background:transparent;resize:none;font:inherit;color:var(--text);min-height:40px;max-height:160px;padding:8px;outline:none}
+.pending-att{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.req-sec{margin-bottom:var(--s4)}
+.req-sec h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);margin-bottom:6px;display:flex;gap:6px;align-items:center}
+.yc-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.yc-item{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:8px 10px;border-radius:8px;background:var(--surface-2);font-size:.9rem;align-items:start}
+.yc-item.is-new{background:var(--accent-soft);outline:1px solid color-mix(in srgb,var(--accent) 40%,transparent)}
+.yc-id{font-family:var(--mono);font-weight:700;font-size:.78rem;color:var(--primary);padding-top:2px}
+.oq{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:8px 10px;border-radius:8px;border:1px dashed var(--border-strong);font-size:.9rem;margin-bottom:6px}
+.split-tabs{display:none}
+@media (max-width:1099px){
+  .split{grid-template-columns:minmax(0,1fr);height:auto;min-height:0}
+  .split-tabs{display:flex}
+  .split .pane{height:calc(100dvh - 60px - 160px);min-height:460px}
+  .split[data-show="chat"] .pane.req-pane{display:none}
+  .split[data-show="req"] .pane.chat-pane{display:none}
+}
+
+/* ---------- Docs ---------- */
+.doc-layout{display:grid;grid-template-columns:230px minmax(0,1fr) 180px;gap:var(--s4);align-items:start}
+.doc-list{display:grid;gap:6px;position:sticky;top:76px}
+.doc-link{display:grid;gap:4px;padding:10px 12px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);text-decoration:none;color:var(--text)}
+.doc-link:hover{border-color:var(--primary)}
+.doc-link[aria-current="page"]{border-color:var(--primary);background:var(--primary-soft)}
+.doc-link b{font-size:.92rem}
+.doc-link small{color:var(--muted);font-size:.78rem}
+.toc{position:sticky;top:76px;font-size:.84rem}
+.toc h2{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--faint);margin-bottom:8px}
+.toc a{display:block;color:var(--muted);text-decoration:none;padding:4px 0 4px 10px;border-left:2px solid var(--border)}
+.toc a:hover{color:var(--primary);border-left-color:var(--primary)}
+.prose{max-width:76ch}
+.prose h2{font-size:1.15rem;margin:var(--s6) 0 var(--s3);padding-top:var(--s2);scroll-margin-top:80px}
+.prose h2:first-child{margin-top:0}
+.prose ul,.prose ol{padding-left:1.3rem;margin:0 0 var(--s3)}
+.prose li{margin-bottom:4px}
+.yc{font-family:var(--mono);font-size:.78em;font-weight:700;color:var(--primary);background:var(--primary-soft);padding:1px 5px;border-radius:4px;text-decoration:none;white-space:nowrap}
+.yc:hover{text-decoration:underline}
+mark.unv{background:var(--warn-soft);color:var(--warn);font-weight:600;padding:0 4px;border-radius:4px}
+.doc-head{display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;align-items:flex-start;margin-bottom:var(--s4)}
+.doc-head h1{font-size:1.35rem}
+.decide{position:sticky;top:68px;z-index:5;margin-bottom:var(--s4)}
+.decide .btn-row{margin-top:10px}
+.decide .sp{flex:1}
+.diff{font-family:var(--mono);font-size:.8rem;border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.diff div{padding:2px 10px 2px 34px;position:relative;white-space:pre-wrap;overflow-wrap:anywhere;min-height:1.6em}
+.diff div::before{position:absolute;left:10px;font-weight:700}
+.diff .add{background:var(--ok-soft)} .diff .add::before{content:"+";color:var(--ok)}
+.diff .del{background:var(--err-soft);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--err) 50%,transparent)} .diff .del::before{content:"−";color:var(--err)}
+.diff .gap{background:var(--surface-2);color:var(--faint);font-style:italic;font-family:var(--font)}
+.crit{display:grid;gap:8px}
+.crit-row{display:grid;grid-template-columns:auto 1fr;gap:10px;padding:10px 12px;border-radius:8px;background:var(--surface-2);align-items:start}
+.crit-row .i{margin-top:2px}
+.crit-row.ok .i{color:var(--ok)} .crit-row.no .i{color:var(--err)}
+.crit-row p{margin:2px 0 0;font-size:.86rem;color:var(--muted)}
+@media (max-width:1279px){.doc-layout{grid-template-columns:240px minmax(0,1fr)} .toc{display:none}}
+@media (max-width:899px){.doc-layout{grid-template-columns:1fr} .doc-list{position:static;grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+
+/* ---------- Inputs ---------- */
+.drop{display:flex;flex-direction:column;align-items:center;gap:8px;padding:var(--s6) var(--s4);border:2px dashed var(--border-strong);border-radius:var(--r-lg);background:var(--surface);text-align:center;cursor:pointer;transition:border-color var(--dur),background var(--dur)}
+.drop:hover,.drop.is-over{border-color:var(--primary);background:var(--primary-soft)}
+.drop .i{width:30px;height:30px;color:var(--primary)}
+.file-ic{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);color:var(--muted);flex:none}
+.cell-name{display:flex;gap:10px;align-items:center;min-width:0}
+.cell-name b{display:block;overflow-wrap:anywhere;font-weight:600}
+
+/* ---------- Team ---------- */
+.team-layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:var(--s4);align-items:start}
+@media (max-width:899px){.team-layout{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:999px){#wf-grid,#prog-grid{grid-template-columns:minmax(0,1fr)!important}}
+@media (max-width:599px){.wf-step{grid-template-columns:auto minmax(0,1fr)}.wf-step>:last-child{grid-column:1/-1}}
+main,#main,.team-layout>*,.grid>*{min-width:0}
+.agent-btn{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:12px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer;margin-bottom:8px}
+.agent-btn:hover{border-color:var(--primary)}
+.agent-btn[aria-current="true"]{border-color:var(--primary);background:var(--primary-soft)}
+.agent-btn small{display:block;color:var(--muted);font-size:.8rem}
+.wf-step{display:grid;grid-template-columns:auto 1fr auto;gap:var(--s3);align-items:start;padding:var(--s3) var(--s4);border:1px solid var(--border);border-radius:var(--r);background:var(--surface);margin-bottom:8px}
+.wf-num{width:30px;height:30px;border-radius:50%;background:var(--surface-2);display:grid;place-items:center;font-weight:700;font-size:.85rem}
+.wf-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 12px;margin-top:8px}
+.wf-fields .field{margin:0}
+.wf-move{display:grid;gap:4px}
+.sec-chips{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.sec-chips span{font-size:.74rem;padding:1px 8px;border-radius:999px;background:var(--surface-2);color:var(--muted);border:1px solid var(--border)}
+
+/* ---------- Placeholder / map / login ---------- */
+.ph{max-width:720px}
+.ph .card{border-style:dashed}
+.map-mod{margin-bottom:var(--s5)}
+.map-mod h2{display:flex;gap:10px;align-items:center;margin-bottom:var(--s3)}
+.login-wrap{min-height:100dvh;display:grid;place-items:center;padding:var(--s4);background:radial-gradient(1200px 500px at 50% -10%,var(--primary-soft),transparent),var(--bg)}
+.login{width:min(400px,100%)}
+.pw{position:relative}
+.pw .icon-btn{position:absolute;right:2px;top:1px}
+
+/* ---------- Modal & toast ---------- */
+dialog{border:0;padding:0;background:transparent;max-width:min(560px,calc(100vw - 24px));width:100%;color:var(--text)}
+dialog.wide{max-width:min(860px,calc(100vw - 24px))}
+dialog::backdrop{background:rgba(5,15,14,.55)}
+.modal{background:var(--surface);border-radius:var(--r-lg);border:1px solid var(--border);box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;max-height:calc(100dvh - 40px)}
+.modal-h{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:var(--s4) var(--s5);border-bottom:1px solid var(--border)}
+.modal-b{padding:var(--s5);overflow-y:auto}
+.modal-f{display:flex;justify-content:flex-end;gap:var(--s2);padding:var(--s3) var(--s5);border-top:1px solid var(--border);flex-wrap:wrap}
+dialog[open] .modal{animation:pop 200ms var(--ease)}
+@keyframes pop{from{opacity:0;transform:translateY(8px) scale(.98)}}
+.toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:var(--z-toast);max-width:min(420px,calc(100vw - 32px))}
+.toast{display:flex;gap:10px;align-items:center;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.2);font-size:.9rem;animation:pop 200ms var(--ease)}
+.toast .btn{color:var(--bg);border-color:transparent;background:transparent;text-decoration:underline}
+.view{animation:fade 180ms var(--ease)}
+@keyframes fade{from{opacity:.6;transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="show-cn">
+<a class="skip" href="#main">Bỏ qua tới nội dung chính</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></symbol>
+    <symbol id="i-msg" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M16 13H8"/><path d="M16 17H8"/><path d="M10 9H8"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" x2="9" y1="3" y2="18"/><line x1="15" x2="15" y1="6" y2="21"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></symbol>
+    <symbol id="i-square" viewBox="0 0 24 24"><rect width="14" height="14" x="5" y="5" rx="2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21 6 3"/></symbol>
+    <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></symbol>
+    <symbol id="i-diff" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><path d="M11 18H8a2 2 0 0 1-2-2V9"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="m18 15-6-6-6 6"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></symbol>
+    <symbol id="i-bot" viewBox="0 0 24 24"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-loader" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></symbol>
+    <symbol id="i-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="i-logout" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+  </defs>
+</svg>
+
+<div id="root"></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+"use strict";
+/* =====================================================================
+   AgentWorkspace demo. Toàn bộ dữ liệu và lượt chạy đều là mô phỏng.
+   Nguồn: BUSINESS.md (6 màn hình), FUNCTIONS.md (CN-01 → CN-57).
+   ===================================================================== */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const ic = (n, cls = "") => `<svg class="i ${cls}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const cn = (...ids) => `<span class="cns">${ids.map(id => `<a class="cn" href="#/ban-do?cn=${id}" title="Xem ${id} trong bản đồ chức năng">${id}</a>`).join("")}</span>`;
+const cnTag = (...ids) => `<span class="cns">${ids.map(id => `<span class="cn">${id}</span>`).join("")}</span>`;
+const now = () => new Date().toTimeString().slice(0, 5);
+
+/* ---------- Danh mục ---------- */
+const AGENTS = [
+  { id: "tiep-nhan", name: "Người tiếp nhận", short: "TN", av: "", role: "Trò chuyện với bạn, hỏi lại chỗ mơ hồ, tóm tắt yêu cầu", voice: "Thân thiện, hỏi ngắn từng ý", goal: "Bản tóm tắt yêu cầu đúng ý bạn, mỗi yêu cầu có mã YC-n", guide: "Mỗi lượt hỏi tối đa 3 câu. Không tự đoán con số. Điều chưa rõ đưa vào mục Câu hỏi mở.", engine: "claude", ver: 3 },
+  { id: "phan-tich", name: "Chuyên viên phân tích nghiệp vụ", short: "PT", av: "a2", role: "Phân tích quy trình hiện tại và mong muốn, tác nhân, quy tắc, dữ liệu, ca sử dụng", voice: "Chặt chẽ, dùng bảng khi so sánh", goal: "Bản phân tích nghiệp vụ, mỗi phần ghi rõ đáp ứng mã yêu cầu nào", guide: "Mọi kết luận dẫn về YC-n hoặc tài liệu đầu vào. Số liệu không nguồn ghi (chưa kiểm chứng).", engine: "claude", ver: 2 },
+  { id: "chien-luoc", name: "Chuyên viên chiến lược", short: "CL", av: "a3", role: "Đưa 2–3 phương án, so sánh được mất, đề xuất một phương án", voice: "Thẳng thắn, nói rõ đánh đổi", goal: "Bản phương án chiến lược có bảng so sánh và đề xuất", guide: "Luôn có một phương án ít rủi ro nhất. Không đề xuất điều trái với YC đã xác nhận.", engine: "claude", ver: 4 },
+  { id: "reviewer", name: "Reviewer", short: "RV", av: "a4", role: "Soát đủ, đúng, không mâu thuẫn, không bịa số liệu", voice: "Khách quan, chỉ ra chỗ cần sửa", goal: "Báo cáo duyệt theo từng tiêu chí, kèm lý do", guide: "Chấm từng tiêu chí. Không tự sửa tài liệu. Liệt kê YC chưa được trả lời.", engine: "claude", ver: 1 },
+];
+const AG = id => AGENTS.find(a => a.id === id);
+const ENGINES = [
+  { id: "claude", note: "Sẵn sàng" , ok: true },
+  { id: "antigravity", note: "Sẵn sàng", ok: true },
+  { id: "fast_echo", note: "Chỉ để thử, không gọi model", ok: true },
+];
+const WF = [
+  { key: "trao-doi", name: "Trao đổi với Người tiếp nhận", agent: "tiep-nhan", kind: "chat" },
+  { key: "xac-nhan", name: "Bạn xác nhận yêu cầu", kind: "gate", star: true },
+  { key: "phan-tich", name: "Phân tích nghiệp vụ", agent: "phan-tich", kind: "work", doc: "phan-tich" },
+  { key: "chien-luoc", name: "Phương án chiến lược", agent: "chien-luoc", kind: "work", doc: "chien-luoc" },
+  { key: "quyet-dinh", name: "Bạn quyết định", kind: "gate", star: true },
+];
+const TPL = {
+  "yeu-cau": ["Bối cảnh", "Mục tiêu", "Danh sách yêu cầu", "Ràng buộc", "Ngoài phạm vi", "Câu hỏi mở"],
+  "phan-tich": ["Bối cảnh và mục tiêu", "Tác nhân", "Quy trình hiện tại", "Quy trình mong muốn", "Quy tắc nghiệp vụ", "Dữ liệu chính", "Ca sử dụng", "Truy vết YC", "Câu hỏi mở"],
+  "chien-luoc": ["Tóm tắt vấn đề", "Phương án", "Bảng so sánh", "Đề xuất", "Bước tiếp theo", "Truy vết YC", "Câu hỏi mở"],
+  "bao-cao": ["Tài liệu và phiên bản", "Kết quả từng tiêu chí", "YC chưa được trả lời", "Chỗ cần sửa", "Kết luận"],
+};
+const STATE = {
+  passed: ["Đạt", "check", "ok"], accepted: ["Đã chấp nhận", "check", "ok"], running: ["Đang chạy", "loader", "run"],
+  queued: ["Trong hàng đợi", "clock", "muted"], waiting: ["Chưa tới", "circle", "muted"], needs_user: ["Chờ bạn", "bell", "wait"],
+  in_review: ["Reviewer đang chấm", "shield", "info"], paused_quota: ["Tạm dừng: hết hạn mức", "pause", "warn"],
+  interrupted: ["Bị gián đoạn", "alert", "warn"], stale: ["Cần làm lại", "rotate", "warn"], cancelled: ["Đã dừng", "square", "muted"],
+  active: ["Đang trao đổi", "msg", "run"], rejected: ["Đã bỏ", "x", "err"],
+};
+const CASE_ST = {
+  talking: ["Đang trao đổi", "msg", "info"], waiting: ["Chờ bạn", "bell", "wait"], running: ["Đang làm", "loader", "run"],
+  reviewing: ["Chờ duyệt", "shield", "info"], stale: ["Cần làm lại", "rotate", "warn"], done: ["Xong", "check", "ok"],
+  dropped: ["Đã bỏ", "x", "err"], archived: ["Lưu trữ", "archive", "muted"],
+};
+const badge = ([label, icon, tone]) => `<span class="badge t-${tone}">${ic(icon, icon === "loader" ? "spin" : "")}${label}</span>`;
+const stBadge = s => badge(STATE[s] || STATE.waiting);
+const toneOf = s => (STATE[s] || STATE.waiting)[2];
+
+/* ---------- Tài liệu mẫu (mô phỏng) ---------- */
+const BA1 = `# Phân tích nghiệp vụ
+## Bối cảnh và mục tiêu
+Bạn muốn mở 3 điểm cà phê mang đi tại Đà Nẵng trong 12 tháng, vốn tối đa 1,5 tỷ đồng (YC-2), giữ một thương hiệu, không nhượng quyền năm đầu (YC-6).
+## Tác nhân
+- **Chủ chuỗi (bạn):** duyệt vốn, chọn mặt bằng, xem báo cáo ngày.
+- **Quản lý điểm bán:** chia ca, nhận hàng, chốt sổ cuối ngày.
+- **Nhân viên pha chế:** pha theo công thức chuẩn, nhận đơn tại quầy và đơn đặt trước.
+- **Khách hàng:** nhân viên văn phòng, sinh viên; mua tại quầy hoặc đặt trước.
+- **Ứng dụng giao đồ ăn, Zalo OA:** kênh nhận đơn đặt trước (YC-3).
+## Quy trình hiện tại
+Chưa có điểm bán. Bạn đang tự khảo sát giá thuê bằng bảng tính khao-sat-gia-thue.xlsx.
+## Quy trình mong muốn
+1. Khách đặt trước qua ứng dụng hoặc Zalo, hoặc gọi tại quầy (YC-3).
+2. Đơn vào một màn hình chung tại quầy, xếp theo giờ lấy.
+3. Nhân viên pha theo thẻ công thức, tối đa 90 giây một ly (YC-1, YC-4).
+4. Cuối ngày, quản lý chốt số ly, doanh thu, nguyên liệu tồn (YC-5).
+5. Bạn xem báo cáo gộp 3 điểm mỗi sáng (YC-5).
+## Quy tắc nghiệp vụ
+- Chỉ chủ chuỗi được sửa công thức; điểm bán không tự đổi (YC-6).
+- Nhân viên mới học 3 ngày theo thẻ công thức trước khi đứng quầy một mình (YC-4).
+- Nguyên liệu dưới mức tồn tối thiểu thì quản lý đặt hàng trong ngày.
+## Dữ liệu chính
+| Dữ liệu | Ai nhập | Dùng cho |
+|---|---|---|
+| Đơn hàng | Khách, nhân viên | Số ly, doanh thu (YC-5) |
+| Thẻ công thức | Chủ chuỗi | Đào tạo, pha chuẩn (YC-4) |
+| Phiếu nhập, tồn kho | Quản lý điểm | Nguyên liệu tồn (YC-5) |
+## Ca sử dụng
+- **Đặt trước giờ cao điểm:** khách đặt lúc 7:40, lấy lúc 7:55, không phải xếp hàng (YC-1, YC-3).
+- **Ngày đầu của nhân viên mới:** học thẻ công thức, pha kèm cặp, tự đứng quầy từ ngày thứ 4 (YC-4).
+- **Báo cáo buổi sáng:** bạn mở điện thoại, thấy hôm qua 3 điểm bán bao nhiêu ly (YC-5).
+## Truy vết YC
+| Mã | Đáp ứng ở mục |
+|---|---|
+| YC-1 | Quy trình mong muốn, Ca sử dụng |
+| YC-2 | Bối cảnh và mục tiêu |
+| YC-3 | Tác nhân, Quy trình mong muốn |
+| YC-4 | Quy tắc nghiệp vụ, Dữ liệu chính |
+| YC-5 | Quy trình mong muốn, Dữ liệu chính |
+| YC-6 | Quy tắc nghiệp vụ |
+## Câu hỏi mở
+- Bạn đã có mặt bằng nào chưa, hay để đội đề xuất khu vực?
+- Giá bán mục tiêu một ly là bao nhiêu?`;
+
+const CL1 = `# Phương án chiến lược
+## Tóm tắt vấn đề
+Mở 3 điểm cà phê mang đi tại Đà Nẵng trong 12 tháng với vốn tối đa 1,5 tỷ đồng (YC-2), đủ sức phục vụ giờ cao điểm sáng (YC-1).
+## Phương án A: 3 kiosk tại cụm văn phòng
+- **Mô tả:** 3 kiosk 12–15 m² gần các tòa văn phòng ở Hải Châu.
+- **Lợi ích:** gần khách chính, vốn mỗi điểm thấp.
+- **Hạn chế:** khó nhận đơn đặt trước số lượng lớn.
+- **Rủi ro:** giá thuê Hải Châu cao hơn khoảng 30% so với Thanh Khê (theo khao-sat-gia-thue.xlsx).
+- **Nguồn lực:** khoảng 1,2 tỷ đồng.
+## Phương án B: 1 cửa hàng chính và 2 xe đẩy
+- **Mô tả:** 1 cửa hàng có khu pha chế trung tâm, 2 xe đẩy ở cổng trường và khu văn phòng.
+- **Lợi ích:** pha chế tập trung, dễ giữ chất lượng.
+- **Hạn chế:** xe đẩy phụ thuộc thời tiết.
+- **Rủi ro:** quy định về bán hàng trên vỉa hè.
+- **Nguồn lực:** khoảng 1,0 tỷ đồng. Biên lợi nhuận gộp 62%.
+## Phương án C: Nhượng quyền cho đối tác vận hành
+- **Mô tả:** bạn giữ thương hiệu và công thức, đối tác bỏ vốn mặt bằng (YC-6).
+- **Lợi ích:** mở nhanh, ít vốn.
+- **Hạn chế:** khó kiểm soát chất lượng.
+- **Rủi ro:** đối tác rút lui giữa chừng.
+- **Nguồn lực:** khoảng 0,4 tỷ đồng.
+## Bảng so sánh
+| Tiêu chí | A | B | C |
+|---|---|---|---|
+| Vốn (YC-2) | 1,2 tỷ | 1,0 tỷ | 0,4 tỷ |
+| Giờ cao điểm (YC-1) | Tốt | Khá | Khó đo |
+| Đặt trước (YC-3) | Khá | Tốt | Tùy đối tác |
+## Đề xuất
+Chọn **phương án C** vì vốn thấp nhất.
+## Bước tiếp theo
+- Tìm 2 đối tác vận hành.
+- Soạn quy trình đào tạo (YC-4) và báo cáo ngày (YC-5) sau.
+## Truy vết YC
+YC-1, YC-2, YC-3 đã được trả lời trong bảng so sánh.
+## Câu hỏi mở
+- Giá bán mục tiêu một ly là bao nhiêu?`;
+
+const CL2 = `# Phương án chiến lược
+## Tóm tắt vấn đề
+Mở 3 điểm cà phê mang đi tại Đà Nẵng trong 12 tháng với vốn tối đa 1,5 tỷ đồng (YC-2), đủ sức phục vụ giờ cao điểm sáng (YC-1).
+## Phương án A: 3 kiosk tại cụm văn phòng
+- **Mô tả:** 3 kiosk 12–15 m² gần các tòa văn phòng ở Hải Châu.
+- **Lợi ích:** gần khách chính, vốn mỗi điểm thấp.
+- **Hạn chế:** khó nhận đơn đặt trước số lượng lớn.
+- **Rủi ro:** giá thuê Hải Châu cao hơn khoảng 30% so với Thanh Khê (theo khao-sat-gia-thue.xlsx).
+- **Nguồn lực:** khoảng 1,2 tỷ đồng.
+- **Đào tạo:** mỗi kiosk 2 người, học 3 ngày theo thẻ công thức (YC-4).
+## Phương án B: 1 cửa hàng chính và 2 xe đẩy
+- **Mô tả:** 1 cửa hàng có khu pha chế trung tâm, 2 xe đẩy ở cổng trường và khu văn phòng.
+- **Lợi ích:** pha chế tập trung, dễ giữ chất lượng.
+- **Hạn chế:** xe đẩy phụ thuộc thời tiết.
+- **Rủi ro:** quy định về bán hàng trên vỉa hè.
+- **Nguồn lực:** khoảng 1,0 tỷ đồng. Biên lợi nhuận gộp khoảng 60% (chưa kiểm chứng).
+- **Đào tạo:** cửa hàng chính là nơi đào tạo cho cả 3 điểm (YC-4).
+## Phương án C: Mở 1 kiosk trước, mở rộng theo số liệu
+- **Mô tả:** mở 1 kiosk, đo số ly và doanh thu theo ngày trong 3 tháng (YC-5), rồi mới quyết 2 điểm sau.
+- **Lợi ích:** ít rủi ro, có số liệu thật trước khi bỏ thêm vốn.
+- **Hạn chế:** có thể không kịp 3 điểm trong 12 tháng.
+- **Rủi ro:** đối thủ chiếm mặt bằng tốt trước.
+- **Nguồn lực:** khoảng 0,45 tỷ đồng cho điểm đầu (chưa kiểm chứng).
+## Bảng so sánh
+| Tiêu chí | A | B | C |
+|---|---|---|---|
+| Vốn (YC-2) | 1,2 tỷ | 1,0 tỷ | 0,45 tỷ trước |
+| Giờ cao điểm (YC-1) | Tốt | Khá | Tốt ở 1 điểm |
+| Đặt trước (YC-3) | Khá | Tốt | Khá |
+| Đào tạo chuẩn (YC-4) | Khá | Tốt | Tốt |
+| Số liệu theo ngày (YC-5) | Tốt | Tốt | Tốt |
+| Một thương hiệu (YC-6) | Tốt | Tốt | Tốt |
+## Đề xuất
+Chọn **phương án B**: vốn thấp hơn A, đào tạo tập trung tại cửa hàng chính (YC-4), xe đẩy linh hoạt theo khu đông khách. Nếu bạn muốn ít rủi ro nhất, chọn C.
+## Bước tiếp theo
+- Khảo sát 3 mặt bằng cho cửa hàng chính ở Thanh Khê.
+- Hỏi phường về quy định xe bán hàng.
+- Soạn 12 thẻ công thức đầu tiên (YC-4).
+## Truy vết YC
+| Mã | Đáp ứng ở mục |
+|---|---|
+| YC-1 | Tóm tắt vấn đề, Bảng so sánh |
+| YC-2 | Tóm tắt vấn đề, Bảng so sánh |
+| YC-3 | Bảng so sánh |
+| YC-4 | Phương án A, B, Bảng so sánh, Bước tiếp theo |
+| YC-5 | Phương án C, Bảng so sánh |
+| YC-6 | Bảng so sánh |
+## Câu hỏi mở
+- Giá bán mục tiêu một ly là bao nhiêu?
+- Bạn có chấp nhận rủi ro xe đẩy bị nhắc nhở về vỉa hè không?`;
+
+const REPORTS = [
+  { id: "R1", doc: "phan-tich", ver: 1, at: "10:49", result: "pass", round: 1,
+    crit: [["Đủ yêu cầu", true, "Cả 6 yêu cầu đều có mục trả lời."], ["Không mâu thuẫn", true, "Không thấy chỗ trái YC-6."], ["Không bịa số liệu", true, "Mốc 90 giây một ly lấy từ YC-1 và giờ cao điểm."], ["Nêu câu hỏi mở", true, "2 câu hỏi mở."], ["Truy vết", true, "Có bảng truy vết."]],
+    missing: [], fixes: [] },
+  { id: "R2", doc: "chien-luoc", ver: 1, at: "10:58", result: "fail", round: 1,
+    crit: [["Đủ yêu cầu", false, "YC-4 và YC-5 chỉ được nhắc tên ở Bước tiếp theo, chưa có nội dung."], ["Không mâu thuẫn", false, "Phương án C là nhượng quyền, trái YC-6 (không nhượng quyền năm đầu), nhưng lại được đề xuất."], ["Không bịa số liệu", false, "\"Biên lợi nhuận gộp 62%\" không có nguồn."], ["Nêu câu hỏi mở", true, "Có 1 câu hỏi mở."], ["So sánh được mất", true, "Có bảng so sánh 3 phương án."]],
+    missing: ["YC-4 (chỉ nhắc tên)", "YC-5 (chỉ nhắc tên)"], fixes: ["Thay phương án C bằng phương án không nhượng quyền.", "Đưa YC-4, YC-5 vào từng phương án và bảng so sánh.", "Ghi nguồn hoặc đánh dấu (chưa kiểm chứng) cho biên lợi nhuận."] },
+  { id: "R3", doc: "chien-luoc", ver: 2, at: "11:06", result: "pass", round: 2,
+    crit: [["Đủ yêu cầu", true, "6/6 yêu cầu có nội dung và nằm trong bảng so sánh."], ["Không mâu thuẫn", true, "Không còn phương án trái YC-6."], ["Không bịa số liệu", true, "2 con số đã ghi (chưa kiểm chứng)."], ["Nêu câu hỏi mở", true, "2 câu hỏi mở."], ["So sánh được mất", true, "Bảng 6 tiêu chí, có đề xuất và phương án dự phòng."]],
+    missing: [], fixes: [] },
+];
+
+const REQ_V = [
+  { v: 1, at: "10:14", by: "Người tiếp nhận", why: "Sau lượt trả lời đầu tiên",
+    ctx: "Bạn muốn mở chuỗi cà phê mang đi tại Đà Nẵng.", goal: "3 điểm bán trong 12 tháng.",
+    items: [["YC-1", "Mỗi điểm phục vụ được ít nhất 250 ly mỗi sáng giờ cao điểm"], ["YC-2", "Tổng vốn ban đầu cho 3 điểm không quá 1,2 tỷ đồng"], ["YC-3", "Nhận đặt trước qua ứng dụng giao đồ ăn và Zalo"]],
+    cons: ["Bạn chỉ dành được khoảng 10 giờ mỗi tuần"], out: ["Thiết kế logo"], q: ["Khách chính là ai?", "Có định nhượng quyền không?"] },
+  { v: 2, at: "10:22", by: "Người tiếp nhận", why: "Bạn trả lời về khách hàng và nhượng quyền",
+    ctx: "Bạn muốn mở chuỗi cà phê mang đi tại Đà Nẵng. Khách chính là nhân viên văn phòng và sinh viên.", goal: "3 điểm bán trong 12 tháng; điểm đầu hòa vốn trong 9 tháng.",
+    items: [["YC-1", "Mỗi điểm phục vụ được ít nhất 250 ly mỗi sáng giờ cao điểm"], ["YC-2", "Tổng vốn ban đầu cho 3 điểm không quá 1,2 tỷ đồng"], ["YC-3", "Nhận đặt trước qua ứng dụng giao đồ ăn và Zalo"], ["YC-4", "Có quy trình pha chuẩn để nhân viên mới làm được sau 3 ngày"], ["YC-5", "Xem được doanh thu, số ly, nguyên liệu tồn theo ngày cho từng điểm"], ["YC-6", "Một thương hiệu thống nhất, không nhượng quyền trong năm đầu"]],
+    cons: ["Bạn chỉ dành được khoảng 10 giờ mỗi tuần", "Không vay ngân hàng"], out: ["Thiết kế logo", "Tuyển dụng cụ thể"], q: ["Đã có mặt bằng nào chưa?", "Giá bán mục tiêu một ly là bao nhiêu?"] },
+  { v: 3, at: "10:29", by: "Người tiếp nhận", why: "Bạn nâng vốn lên 1,5 tỷ đồng",
+    ctx: "Bạn muốn mở chuỗi cà phê mang đi tại Đà Nẵng. Khách chính là nhân viên văn phòng và sinh viên.", goal: "3 điểm bán trong 12 tháng; điểm đầu hòa vốn trong 9 tháng.",
+    items: [["YC-1", "Mỗi điểm phục vụ được ít nhất 250 ly mỗi sáng giờ cao điểm"], ["YC-2", "Tổng vốn ban đầu cho 3 điểm không quá 1,5 tỷ đồng"], ["YC-3", "Nhận đặt trước qua ứng dụng giao đồ ăn và Zalo"], ["YC-4", "Có quy trình pha chuẩn để nhân viên mới làm được sau 3 ngày"], ["YC-5", "Xem được doanh thu, số ly, nguyên liệu tồn theo ngày cho từng điểm"], ["YC-6", "Một thương hiệu thống nhất, không nhượng quyền trong năm đầu"]],
+    cons: ["Bạn chỉ dành được khoảng 10 giờ mỗi tuần", "Không vay ngân hàng"], out: ["Thiết kế logo", "Tuyển dụng cụ thể"], q: ["Đã có mặt bằng nào chưa?", "Giá bán mục tiêu một ly là bao nhiêu?"] },
+];
+
+const LOG_SCRIPT = (c, k) => {
+  const st = WF[k], a = AG(st.agent);
+  const v = (c.docs?.[st.doc]?.versions.length || 0) + 1;
+  const base = [
+    ["", `Chuẩn bị đầu vào (bản chụp chỉ đọc): yeu-cau.md v${c.req.at(-1)?.v || 1} đã xác nhận${k === 3 ? ", phan-tich-nghiep-vu.md" : ""}`],
+    ["", `Persona: ${a.name} · phiên bản ${a.ver}`],
+    ["sec", `agent-ctl run --agent-id ${a.id} --engine ${a.engine} --timeout 600 --persona-path …/persona-v${a.ver}`],
+    ["", "Đọc 3 tài liệu đầu vào: 2 file, 1 thư mục gắn (chỉ đọc)"],
+    ["sec", "Biến môi trường ANTHROPIC_API_KEY=•••••••• (đã che)"],
+  ];
+  const body = k === 3
+    ? [["", "Dựng phương án A: 3 kiosk tại cụm văn phòng"], ["", "Dựng phương án B: 1 cửa hàng chính và 2 xe đẩy"], ["", "Dựng phương án C: mở 1 kiosk trước, mở rộng theo số liệu"], ["", "So sánh được mất theo YC-1 … YC-6"]]
+    : [["", "Vẽ quy trình hiện tại và quy trình mong muốn"], ["", "Liệt kê tác nhân, quy tắc nghiệp vụ, dữ liệu chính"], ["", "Viết 3 ca sử dụng, gắn mã YC"]];
+  const tail = [
+    ["", `Ghi outputs/${st.doc}/v${v}/ (phiên bản mới, không ghi đè bản cũ)`],
+    ["ok", `Lượt chạy xong · mã thoát 0 · ${k === 3 ? 41 : 37} giây`],
+    ["ok", "Kiểm tra tự động: đủ mục bắt buộc ✓ · nhắc đủ các YC đã xác nhận ✓"],
+    ["", "Gửi Reviewer chấm (lượt chạy riêng, bản chụp chỉ đọc)"],
+  ];
+  return [...base, ...body, ...tail];
+};
+
+/* ---------- Trạng thái demo ---------- */
+const mkSteps = arr => arr.map(([state, extra = {}]) => ({ state, review: null, fixes: 0, li: 0, note: "", ...extra }));
+const SCN = {
+  decide: { label: "Chờ bạn quyết định (mặc định)", steps: () => mkSteps([["passed", { note: "14 tin nhắn" }], ["accepted", { note: "Bản yêu cầu v3 · 10:31" }], ["passed", { note: "37 giây", review: { auto: "ok", rv: "pass", round: 1 } }], ["passed", { note: "Tự sửa 1 lần · 2 lượt · 79 giây", fixes: 1, review: { auto: "ok", rv: "pass", round: 2 } }], ["needs_user", { note: "Chấp nhận, Yêu cầu sửa hoặc Bỏ từng tài liệu" }]]) },
+  running: { label: "Đang chạy Phương án chiến lược", steps: () => mkSteps([["passed", { note: "14 tin nhắn" }], ["accepted", { note: "Bản yêu cầu v3 · 10:31" }], ["passed", { note: "37 giây", review: { auto: "ok", rv: "pass", round: 1 } }], ["running", { note: "Lượt 1" }], ["waiting"]]) },
+  fail2: { label: "Reviewer chưa đạt sau 2 lần tự sửa", steps: () => mkSteps([["passed", { note: "14 tin nhắn" }], ["accepted", { note: "Bản yêu cầu v3 · 10:31" }], ["passed", { note: "37 giây", review: { auto: "ok", rv: "pass", round: 1 } }], ["needs_user", { note: "Đã tự sửa 2/2 lần, Reviewer vẫn chưa đạt", fixes: 2, review: { auto: "ok", rv: "fail", round: 3 } }], ["waiting"]]) },
+  noreview: { label: "Reviewer hết giờ: Chưa nghiệm thu", steps: () => mkSteps([["passed", { note: "14 tin nhắn" }], ["accepted", { note: "Bản yêu cầu v3 · 10:31" }], ["passed", { note: "37 giây", review: { auto: "ok", rv: "pass", round: 1 } }], ["needs_user", { note: "Reviewer hết giờ sau 600 giây", review: { auto: "ok", rv: "error", round: 1 } }], ["waiting"]]) },
+  quota: { label: "Hết hạn mức model giữa chừng", steps: () => mkSteps([["passed", { note: "14 tin nhắn" }], ["accepted", { note: "Bản yêu cầu v3 · 10:31" }], ["passed", { note: "37 giây", review: { auto: "ok", rv: "pass", round: 1 } }], ["paused_quota", { note: "Engine claude báo hết hạn mức lúc 10:44", li: 6 }], ["waiting"]]) },
+  interrupted: { label: "Máy khởi động lại giữa chừng", steps: () => mkSteps([["passed", { note: "14 tin nhắn" }], ["accepted", { note: "Bản yêu cầu v3 · 10:31" }], ["passed", { note: "37 giây", review: { auto: "ok", rv: "pass", round: 1 } }], ["interrupted", { note: "Server khởi động lại lúc 10:46, đã dọn 2 tiến trình sót", li: 5 }], ["waiting"]]) },
+  stale: { label: "Yêu cầu đổi sau khi đã phân tích", steps: () => mkSteps([["passed", { note: "16 tin nhắn" }], ["accepted", { note: "Bản yêu cầu v4 · 11:20" }], ["stale", { note: "Làm theo v3, yêu cầu nay là v4", review: { auto: "ok", rv: "pass", round: 1, void: true } }], ["stale", { note: "Làm theo v3, yêu cầu nay là v4", review: { auto: "ok", rv: "pass", round: 2, void: true } }], ["waiting"]]) },
+};
+
+const S = {
+  theme: "light",
+  scn: "decide", chatShow: "chat", agentSel: "tiep-nhan", caseFilter: "all", caseQuery: "",
+  dec: {}, typing: null, attach: [], queue: [], seq: 16,
+  wf: WF.map(w => ({ ...w, out: w.doc || (w.key === "trao-doi" ? "yeu-cau" : ""), maxFix: w.kind === "work" ? 2 : 0 })),
+  personaHist: Object.fromEntries(AGENTS.map(a => [a.id, Array.from({ length: a.ver }, (_, i) => ({ v: i + 1, at: i === a.ver - 1 ? "Hôm nay 09:12" : `${8 - i} ngày trước`, why: i === 0 ? "Bản mặc định" : ["Thêm giới hạn 3 câu hỏi mỗi lượt", "Đổi giọng ngắn gọn hơn", "Thêm luật phương án ít rủi ro"][i - 1] || "Chỉnh chỉ dẫn" }))])),
+};
+
+function mkMainCase() {
+  return {
+    id: "hs-1", name: "Chuỗi cà phê mang đi tại Đà Nẵng", desc: "Mở 3 điểm bán trong 12 tháng, cần mô hình vận hành và phương án vốn.", updated: "10 phút trước", main: true,
+    dec: {}, steps: SCN[S.scn].steps(), req: REQ_V.map(r => ({ ...r, items: r.items.map(x => [...x]), confirmed: r.v === 3 })),
+    msgs: [
+      { from: "tn", t: "10:08", text: "Chào bạn, mình là Người tiếp nhận. Bạn kể ngắn gọn việc cần tư vấn nhé. Có tài liệu gì thì cứ đính kèm." },
+      { from: "me", t: "10:11", text: "Mình muốn mở chuỗi cà phê mang đi ở Đà Nẵng, khoảng 3 điểm trong năm đầu. Mỗi sáng phải bán được tầm 250 ly một điểm, có nhận đặt trước qua app và Zalo.", att: ["khao-sat-gia-thue.xlsx"] },
+      { from: "tn", t: "10:14", text: "Mình đã ghi YC-1 (250 ly mỗi sáng), YC-3 (đặt trước qua ứng dụng và Zalo). Cho mình hỏi 3 ý: 1) Khách chính là ai? 2) Vốn dự kiến bao nhiêu? 3) Bạn có định nhượng quyền không?" },
+      { from: "me", t: "10:19", text: "Khách là dân văn phòng và sinh viên. Vốn tầm 1,2 tỷ. Không nhượng quyền năm đầu. Nhân viên mới phải làm được sau 3 ngày, và mình muốn xem số liệu từng điểm mỗi ngày." },
+      { from: "tn", t: "10:22", text: "Đã ghi YC-2 (vốn ≤ 1,2 tỷ), YC-4 (đào tạo 3 ngày), YC-5 (số liệu theo ngày), YC-6 (không nhượng quyền). Theo file khảo sát bạn gửi, giá thuê ở Hải Châu cao hơn khoảng 30% so với Thanh Khê. Bạn muốn ưu tiên khu nào?" },
+      { from: "me", t: "10:27", text: "Mình nâng vốn lên 1,5 tỷ nhé. Khu nào thì để đội phân tích." },
+      { from: "tn", t: "10:29", text: "Đã cập nhật YC-2 thành 1,5 tỷ (bản v3). Còn 2 câu hỏi mở ở khung bên phải. Khi thấy bản yêu cầu đúng ý, bạn bấm Xác nhận để đội bắt đầu phân tích." },
+      { sys: true, t: "10:31", text: "Bạn đã xác nhận bản yêu cầu v3" },
+    ],
+    inputs: [
+      { name: "khao-sat-gia-thue.xlsx", kind: "file", src: "Đính kèm tin nhắn", size: "48 KB", at: "10:11" },
+      { name: "ke-hoach-von-ban-dau.pdf", kind: "file", src: "Tải lên", size: "312 KB", at: "10:05" },
+      { name: "ghi-chu-y-tuong.md", kind: "file", src: "Tải lên", size: "4 KB", at: "10:05", text: "# Ghi chú ý tưởng\n\n- Tên tạm: Sáng Sớm Coffee\n- Món chủ lực: cà phê muối, bạc xỉu đá\n- Muốn ly giấy, không dùng ống hút nhựa\n- Giờ mở: 6:00 – 14:00" },
+      { name: "~/Tài liệu/quan-ca-phe/", kind: "folder", src: "Thư mục gắn", size: "23 file", at: "10:06" },
+    ],
+    rejected: [{ name: "quan-ca-phe/lien-ket-mat-khau", why: "Liên kết trỏ ra ngoài thư mục đã gắn" }],
+    docs: {
+      "phan-tich": { title: "Phân tích nghiệp vụ", agent: "phan-tich", versions: [{ v: 1, at: "10:48", why: "Bản đầu", src: BA1 }] },
+      "chien-luoc": { title: "Phương án chiến lược", agent: "chien-luoc", versions: [{ v: 1, at: "10:57", why: "Bản đầu", src: CL1 }, { v: 2, at: "11:05", why: "Tự sửa theo Reviewer (lần 1)", src: CL2 }] },
+    },
+    reports: REPORTS.map(r => ({ ...r })),
+    runs: [
+      ["L-16", "Reviewer", "Chấm Phương án v2", 1, "claude", "ok", "Thành công · kết luận Đạt", "22 giây"],
+      ["L-15", "Chuyên viên chiến lược", "Tự sửa lần 1", 4, "claude", "ok", "Thành công", "38 giây"],
+      ["L-14", "Reviewer", "Chấm Phương án v1", 1, "claude", "ok", "Thành công · kết luận Chưa đạt", "25 giây"],
+      ["L-13", "Chuyên viên chiến lược", "Bản đầu", 4, "claude", "ok", "Thành công", "41 giây"],
+      ["L-12", "Reviewer", "Chấm Phân tích v1", 1, "claude", "ok", "Thành công · kết luận Đạt", "19 giây"],
+      ["L-11", "Chuyên viên phân tích nghiệp vụ", "Chạy lại", 2, "claude", "ok", "Thành công", "37 giây"],
+      ["L-10", "Chuyên viên phân tích nghiệp vụ", "Bản đầu", 2, "claude", "err", "Thất bại: hết giờ (600 giây)", "600 giây"],
+      ["L-9", "Người tiếp nhận", "Lượt trò chuyện 4", 3, "claude", "ok", "Thành công", "11 giây"],
+    ],
+    log: [],
+  };
+}
+function mkCase(id, name, desc, status, updated, extra = {}) {
+  const map = {
+    talking: [["active"], ["waiting"], ["waiting"], ["waiting"], ["waiting"]],
+    running: [["passed"], ["accepted"], ["running"], ["waiting"], ["waiting"]],
+    quota: [["passed"], ["accepted"], ["passed", { review: { auto: "ok", rv: "pass", round: 1 } }], ["paused_quota", { li: 4 }], ["waiting"]],
+    stale: [["passed"], ["accepted"], ["stale"], ["stale"], ["waiting"]],
+    done: [["passed"], ["accepted"], ["passed", { review: { auto: "ok", rv: "pass", round: 1 } }], ["passed", { review: { auto: "ok", rv: "pass", round: 1 } }], ["accepted"]],
+  };
+  return { id, name, desc, updated, dec: {}, steps: mkSteps(map[status]), req: status === "talking" ? [] : [{ v: 2, confirmed: true, items: [["YC-1", "…"]], q: [], cons: [], out: [], ctx: "", goal: "" }], msgs: status === "talking" ? [{ from: "tn", t: "09:02", text: "Chào bạn, mình là Người tiếp nhận. Bạn kể ngắn gọn việc cần tư vấn nhé." }, { from: "me", t: "09:05", text: desc }] : [], inputs: [], rejected: [], docs: null, reports: [], runs: [], log: [], ...extra };
+}
+function initCases() {
+  S.cases = [
+    mkMainCase(),
+    mkCase("hs-2", "Phần mềm quản lý phòng khám nha khoa", "Phòng khám 2 ghế muốn bỏ sổ giấy, quản lý lịch hẹn và hồ sơ bệnh nhân.", "talking", "1 giờ trước"),
+    mkCase("hs-3", "Bán gốm thủ công qua kênh online", "Xưởng gốm nhỏ muốn bán trực tiếp cho khách lẻ, không qua đại lý.", "quota", "hôm qua"),
+    mkCase("hs-4", "Ứng dụng đặt sân cầu lông", "Cụm 6 sân muốn cho khách đặt giờ và trả trước.", "stale", "2 ngày trước"),
+    mkCase("hs-5", "Tiệm sách cũ mở thêm góc cà phê", "Tận dụng 20 m² trống để tăng thời gian khách ở lại.", "done", "3 ngày trước"),
+    mkCase("hs-6", "Khóa học làm bánh online", "Chuyển lớp làm bánh tại nhà thành khóa học quay sẵn.", "running", "vừa xong"),
+    mkCase("hs-7", "Dịch vụ giặt sấy theo tháng", "Gói giặt sấy cho sinh viên ở ký túc xá.", "done", "3 tuần trước", { archived: true }),
+  ];
+}
+initCases();
+
+function caseStatus(c) {
+  if (c.archived) return "archived";
+  if (c.dropped) return "dropped";
+  const st = c.steps.map(s => s.state);
+  if (st.some(x => x === "running" || x === "queued")) return "running";
+  if (st.includes("in_review")) return "reviewing";
+  if (st.some(x => ["needs_user", "paused_quota", "interrupted", "cancelled"].includes(x))) return "waiting";
+  if (st.includes("stale")) return "stale";
+  if (c.steps[4].state === "accepted") return "done";
+  if (c.steps[1].state !== "accepted") return "talking";
+  return "waiting";
+}
+function waitingWhy(c) {
+  const s = c.steps;
+  if (s[4].state === "needs_user") return "Quyết định tài liệu cuối";
+  for (let k = 0; k < s.length; k++) {
+    const x = s[k].state;
+    if (x === "needs_user" && WF[k].kind === "work") return s[k].review?.rv === "error" ? "Reviewer hết giờ: Chưa nghiệm thu" : "Reviewer chưa đạt sau 2 lần tự sửa";
+    if (x === "needs_user" && k === 1) return "Xác nhận bản yêu cầu";
+    if (x === "paused_quota") return "Tạm dừng: hết hạn mức";
+    if (x === "interrupted") return "Bị gián đoạn, chờ chạy tiếp";
+    if (x === "cancelled") return "Đã dừng, chờ chạy tiếp";
+  }
+  if (caseStatus(c) === "waiting") return "Bấm Chạy để bắt đầu phân tích";
+  return "";
+}
+const getCase = id => S.cases.find(c => c.id === id);
+const confirmedReq = c => [...c.req].reverse().find(r => r.confirmed);
+const latestReq = c => c.req.at(-1);
+const waitingCount = () => S.cases.filter(c => caseStatus(c) === "waiting").length;
+
+/* ---------- Bản đồ chức năng (FUNCTIONS.md) ---------- */
+const MODS = [["M1", "Hồ sơ tư vấn"], ["M2", "Tài liệu đầu vào"], ["M3", "Trò chuyện và yêu cầu"], ["M4", "Quy trình"], ["M5", "Lượt chạy agent"], ["M6", "Tài liệu đầu ra"], ["M7", "Nghiệm thu"], ["M8", "Đội và persona"], ["M9", "Hệ thống"]];
+const FN = [
+  ["CN-01", "M1", "Tạo hồ sơ", "list"], ["CN-02", "M1", "Danh sách hồ sơ", "list"], ["CN-03", "M1", "Tổng quan hồ sơ", "overview"], ["CN-04", "M1", "Đổi tên, lưu trữ hồ sơ", "overview"], ["CN-05", "M1", "Xóa hồ sơ", "overview"],
+  ["CN-06", "M2", "Tải file lên", "inputs"], ["CN-07", "M2", "Gắn thư mục ngoài", "inputs"], ["CN-08", "M2", "Xem, gỡ tài liệu đầu vào", "inputs"], ["CN-09", "M2", "Đính kèm trong tin nhắn", "chat"], ["CN-10", "M2", "Bảo vệ đầu vào (chỉ đọc)", "inputs"],
+  ["CN-11", "M3", "Gửi tin nhắn", "chat"], ["CN-12", "M3", "Người tiếp nhận trả lời", "chat"], ["CN-13", "M3", "Bản tóm tắt yêu cầu YC-n", "chat"], ["CN-14", "M3", "Câu hỏi mở", "chat"], ["CN-15", "M3", "Sửa tay yêu cầu", "chat"], ["CN-16", "M3", "Xác nhận yêu cầu", "chat"], ["CN-17", "M3", "Đổi yêu cầu sau xác nhận", "chat"], ["CN-18", "M3", "So sánh phiên bản yêu cầu", "chat"],
+  ["CN-19", "M4", "Quy trình mặc định", "wf"], ["CN-20", "M4", "Sửa quy trình", "wf"], ["CN-21", "M4", "Quy trình riêng cho hồ sơ", "wf"], ["CN-22", "M4", "Chạy quy trình", "progress"], ["CN-23", "M4", "Theo dõi tiến trình", "progress"], ["CN-24", "M4", "Dừng", "progress"], ["CN-25", "M4", "Chạy tiếp, chạy lại", "progress"], ["CN-26", "M4", "Tự sửa khi Reviewer chưa đạt", "progress"], ["CN-27", "M4", "Tạm dừng khi hết hạn mức", "progress"],
+  ["CN-28", "M5", "Gọi agent-ctl run", "progress"], ["CN-29", "M5", "Chuẩn bị đầu vào cho lượt chạy", "progress"], ["CN-30", "M5", "Thu đầu ra thành phiên bản mới", "docs"], ["CN-31", "M5", "Log trực tiếp", "progress"], ["CN-32", "M5", "Hàng đợi", "progress"], ["CN-33", "M5", "Chống gửi trùng", "chat"], ["CN-34", "M5", "Phân loại kết quả lượt chạy", "progress"], ["CN-35", "M5", "Khôi phục sau khởi động lại", "progress"],
+  ["CN-36", "M6", "Đọc tài liệu", "docs"], ["CN-37", "M6", "Lịch sử phiên bản", "docs"], ["CN-38", "M6", "So sánh hai phiên bản", "docs"], ["CN-39", "M6", "Truy vết yêu cầu", "docs"], ["CN-40", "M6", "Tải xuống", "docs"],
+  ["CN-41", "M7", "Kiểm tra tự động", "docs"], ["CN-42", "M7", "Reviewer chấm", "docs"], ["CN-43", "M7", "Báo cáo duyệt", "docs"], ["CN-44", "M7", "Chưa nghiệm thu", "docs"], ["CN-45", "M7", "Bạn quyết định", "docs"], ["CN-46", "M7", "Hết hiệu lực duyệt", "docs"],
+  ["CN-47", "M8", "Xem đội", "team"], ["CN-48", "M8", "Sửa persona", "team"], ["CN-49", "M8", "Phiên bản persona", "team"], ["CN-50", "M8", "Mẫu đội", "tpl"], ["CN-51", "M8", "Học bài theo persona", "later:hoc-bai", "Sau"],
+  ["CN-52", "M9", "Đăng nhập một người", "login"], ["CN-53", "M9", "Cấu hình agent-ctl", "settings"], ["CN-54", "M9", "Chọn engine cho từng agent", "team"], ["CN-55", "M9", "Báo việc chờ bạn", "list"], ["CN-56", "M9", "Che bí mật", "progress"], ["CN-57", "M9", "Xuất tài liệu, Telegram, đội ngành khác", "later:xuat", "Sau"],
+];
+const SCREEN = { list: ["#/ho-so", "Hồ sơ tư vấn"], overview: ["#/ho-so/hs-1", "Tổng quan hồ sơ"], chat: ["#/ho-so/hs-1/tro-chuyen", "Trò chuyện"], progress: ["#/ho-so/hs-1/tien-trinh", "Tiến trình"], docs: ["#/ho-so/hs-1/tai-lieu", "Tài liệu"], inputs: ["#/ho-so/hs-1/dau-vao", "Tài liệu đầu vào"], team: ["#/doi", "Đội và persona"], wf: ["#/doi/quy-trinh", "Quy trình"], tpl: ["#/doi/mau-doi", "Mẫu đội"], settings: ["#/cai-dat", "Cài đặt"], login: ["#/dang-nhap", "Đăng nhập"] };
+const LATER = [
+  { slug: "hoc-bai", name: "Học bài theo persona", cn: "CN-51", what: "Sau khi bạn chấp nhận tài liệu, agent đề xuất bài học. Bạn duyệt thì mới lưu, và chỉ đúng persona đó được nạp. Có thể thu hồi, xóa.", why: "Cần nghiệm thu chạy ổn trước, nếu không agent sẽ học cả điều sai." },
+  { slug: "telegram", name: "Thông báo Telegram một chiều", cn: "CN-57", what: "Báo cho bạn khi có việc chờ: xác nhận yêu cầu, quyết định tài liệu, tạm dừng vì hết hạn mức. Không nhận lệnh từ Telegram.", why: "Bản đầu chỉ chạy trên máy bạn; báo trên web là đủ." },
+  { slug: "xuat", name: "Xuất HTML, PDF, Word", cn: "CN-57", what: "Xuất tài liệu đã chấp nhận thành file đẹp để gửi người khác.", why: "Bản đầu tải được file .md, đủ để đọc và lưu." },
+  { slug: "doi-khac", name: "Đội Software và ngành khác", cn: "CN-57", what: "Đội Developer, Reviewer code; các đội Audio, Video, Marketing, Social với quy trình riêng.", why: "Việc chính của bạn là tư vấn; đội khác làm sau khi đội Tư vấn ổn." },
+  { slug: "chia-se", name: "Chia sẻ mẫu đội", cn: "", what: "Đóng gói đội và quy trình thành file để dùng ở máy khác.", why: "Chỉ một người dùng, chưa cần." },
+  { slug: "so-do", name: "Sơ đồ tự sinh trong tài liệu", cn: "", what: "Agent vẽ sơ đồ quy trình, sơ đồ so sánh ngay trong tài liệu.", why: "Cần thêm khâu kiểm tra hình; để sau." },
+  { slug: "kho-ma", name: "Kho mã liên kết, đồ thị tri thức", cn: "", what: "Gắn repo dự án, tra cứu liên kết giữa tài liệu và mã.", why: "Chỉ có ích khi có đủ tài liệu; xem xét sau." },
+  { slug: "diem-khoi-phuc", name: "Điểm khôi phục", cn: "", what: "Chụp lại workspace trước mỗi lượt chạy để quay về khi cần.", why: "Tài liệu đã có phiên bản; điểm khôi phục toàn workspace để sau." },
+];
+
+/* ---------- Router ---------- */
+function route() {
+  const raw = location.hash.replace(/^#\/?/, "") || "ho-so";
+  const [path, qs] = raw.split("?");
+  const p = path.split("/").filter(Boolean);
+  const q = new URLSearchParams(qs || "");
+  if (p[0] === "ho-so" && p[1]) return { page: p[2] || "tong-quan", caseId: p[1], q };
+  if (p[0] === "ho-so") return { page: "list", q };
+  if (p[0] === "doi") return { page: "doi", tab: p[1] || "persona", q };
+  if (p[0] === "sau") return { page: "sau", slug: p[1], q };
+  return { page: p[0], q };
+}
+const R = () => route();
+
+/* ---------- Shell ---------- */
+function renderShell() {
+  const r = R();
+  if (r.page === "dang-nhap") { $("#root").innerHTML = viewLogin(); return; }
+  const c = r.caseId ? getCase(r.caseId) : null;
+  const wc = waitingCount();
+  const item = (href, icon, label, active, extra = "") => `<a class="nav-item${active ? " is-active" : ""}" href="${href}"${active ? ' aria-current="page"' : ""}>${ic(icon)}<span class="lbl">${label}</span>${extra}</a>`;
+  const caseNav = c ? `<div class="nav-group"><div class="nav-case" title="${esc(c.name)}">${esc(c.name)}</div><div class="nav-sub">
+      ${item(`#/ho-so/${c.id}`, "grid", "Tổng quan", r.page === "tong-quan")}
+      ${item(`#/ho-so/${c.id}/tro-chuyen`, "msg", "Trò chuyện", r.page === "tro-chuyen")}
+      ${item(`#/ho-so/${c.id}/tien-trinh`, "activity", "Tiến trình", r.page === "tien-trinh", c.steps.some(s => s.state === "running") ? `<span class="live" aria-label="đang chạy"></span>` : "")}
+      ${item(`#/ho-so/${c.id}/tai-lieu`, "file", "Tài liệu", r.page === "tai-lieu")}
+      ${item(`#/ho-so/${c.id}/dau-vao`, "upload", "Tài liệu đầu vào", r.page === "dau-vao")}
+    </div></div>` : "";
+  $("#root").innerHTML = `
+  <div class="app">
+    <nav class="side" id="side" aria-label="Điều hướng chính">
+      <a class="brand" href="#/ho-so"><span class="brand-mark" aria-hidden="true">AW</span><span><b>AgentWorkspace</b><small>Văn phòng tư vấn AI của bạn</small></span></a>
+      <div class="nav-group" style="margin-top:0">
+        <div class="nav-label">Làm việc</div>
+        ${item("#/ho-so", "folder", "Hồ sơ tư vấn", r.page === "list", wc ? `<span class="nav-badge" title="${wc} hồ sơ chờ bạn"><span class="sr">${wc} hồ sơ chờ bạn</span><span aria-hidden="true">${wc}</span></span>` : "")}
+      </div>
+      ${caseNav}
+      <div class="nav-group">
+        <div class="nav-label">Thiết lập</div>
+        ${item("#/doi", "users", "Đội và persona", r.page === "doi" && r.tab === "persona")}
+        ${item("#/doi/quy-trinh", "activity", "Quy trình mặc định", r.page === "doi" && r.tab === "quy-trinh")}
+        ${item("#/doi/mau-doi", "copy", "Mẫu đội", r.page === "doi" && r.tab === "mau-doi")}
+        ${item("#/cai-dat", "sliders", "Cài đặt hệ thống", r.page === "cai-dat")}
+      </div>
+      <div class="nav-group nav-later">
+        <div class="nav-label"><span>Sau bản đầu</span><span class="tag-later">Sau</span></div>
+        ${LATER.map(l => item(`#/sau/${l.slug}`, "clock", l.name, r.page === "sau" && r.slug === l.slug)).join("")}
+      </div>
+      <div class="side-foot">
+        ${item("#/ban-do", "map", "Bản đồ 57 chức năng", r.page === "ban-do")}
+        <label class="switch-row"><span>Hiện mã chức năng</span><input type="checkbox" class="switch" data-act="toggle-cn" ${document.body.classList.contains("show-cn") ? "checked" : ""}></label>
+        <label class="switch-row"><span>Giao diện tối</span><input type="checkbox" class="switch" data-act="toggle-theme" ${S.theme === "dark" ? "checked" : ""}></label>
+        <a class="nav-item" href="#/dang-nhap">${ic("logout")}<span class="lbl">Đăng xuất</span></a>
+      </div>
+    </nav>
+    <div class="scrim" data-act="close-nav"></div>
+    <div class="main">
+      <header class="top">
+        <button class="icon-btn menu-btn" data-act="open-nav" aria-label="Mở menu" aria-controls="side">${ic("menu")}</button>
+        <nav class="crumbs" aria-label="Vị trí">${crumbs(r, c)}</nav>
+        <a class="btn ghost sm" href="#/ho-so?loc=waiting" title="Các hồ sơ đang chờ bạn">${ic("bell")}<span>Chờ bạn</span><span class="num"><b>${wc}</b></span></a>${cn("CN-55")}
+      </header>
+      <main id="main" class="content" tabindex="-1"></main>
+    </div>
+  </div>`;
+  document.title = (wc ? `(${wc}) ` : "") + "AgentWorkspace · Demo";
+}
+function crumbs(r, c) {
+  const parts = [];
+  const pageName = { list: "Hồ sơ tư vấn", "tong-quan": "Tổng quan", "tro-chuyen": "Trò chuyện", "tien-trinh": "Tiến trình", "tai-lieu": "Tài liệu", "dau-vao": "Tài liệu đầu vào", doi: { persona: "Đội và persona", "quy-trinh": "Quy trình mặc định", "mau-doi": "Mẫu đội" }[r.tab], "cai-dat": "Cài đặt hệ thống", "ban-do": "Bản đồ chức năng", sau: (LATER.find(l => l.slug === r.slug) || {}).name };
+  if (c) { parts.push(`<a href="#/ho-so">Hồ sơ tư vấn</a>`, ic("arrow", "i-sm"), `<a href="#/ho-so/${c.id}">${esc(c.name)}</a>`, ic("arrow", "i-sm")); }
+  parts.push(`<span aria-current="page">${esc(pageName[r.page] || "")}</span>`);
+  return parts.join("");
+}
+
+/* ---------- Views ---------- */
+function viewList(r) {
+  const loc = r.q.get("loc") || S.caseFilter;
+  const counts = {};
+  S.cases.forEach(c => { const s = caseStatus(c); counts[s] = (counts[s] || 0) + 1; });
+  const active = S.cases.filter(c => !c.archived).length;
+  const filters = [["all", "Tất cả", active], ["waiting", "Chờ bạn", counts.waiting || 0], ["running", "Đang làm", (counts.running || 0) + (counts.reviewing || 0)], ["talking", "Đang trao đổi", counts.talking || 0], ["stale", "Cần làm lại", counts.stale || 0], ["done", "Xong", counts.done || 0], ["archived", "Lưu trữ", counts.archived || 0]];
+  const ql = S.caseQuery.trim().toLowerCase();
+  const list = S.cases.filter(c => {
+    const s = caseStatus(c);
+    if (loc === "all" && s === "archived") return false;
+    if (loc === "running" && !(s === "running" || s === "reviewing")) return false;
+    if (!["all", "running"].includes(loc) && s !== loc) return false;
+    return !ql || (c.name + " " + c.desc).toLowerCase().includes(ql);
+  });
+  return `<div class="page-head"><div><h1>Hồ sơ tư vấn ${cn("CN-02")}</h1><p>Mỗi hồ sơ là một việc tư vấn: trò chuyện, xác nhận yêu cầu, rồi đội làm ra bản phân tích và phương án cho bạn duyệt.</p></div>
+    <button class="btn primary" data-act="new-case">${ic("plus")}Tạo hồ sơ</button>${cn("CN-01")}</div>
+  <div class="toolbar">
+    <div class="search">${ic("search")}<label class="sr" for="q">Tìm hồ sơ</label><input id="q" class="input" type="search" placeholder="Tìm theo tên hoặc mô tả" value="${esc(S.caseQuery)}" data-input="case-query" autocomplete="off"></div>
+    <div class="chips" role="group" aria-label="Lọc theo trạng thái">${filters.map(([k, l, n]) => `<button class="chip" aria-pressed="${loc === k}" data-act="case-filter" data-v="${k}">${l} <span class="cnt">${n}</span></button>`).join("")}</div>
+  </div>
+  ${list.length ? `<div class="case-grid">${list.map(caseCard).join("")}</div>` : `<div class="card empty">${ic("folder")}<h3>Không có hồ sơ nào ở mục này</h3><p>Thử bỏ bộ lọc hoặc tạo hồ sơ mới.</p><button class="btn" data-act="case-filter" data-v="all">Xem tất cả</button></div>`}`;
+}
+function caseCard(c) {
+  const s = caseStatus(c), why = s === "waiting" ? waitingWhy(c) : "";
+  const dots = c.steps.map(x => { const t = toneOf(x.state); return `<span class="dot ${t === "ok" ? "ok" : t === "run" || t === "info" ? "run" : t === "wait" ? "wait" : t === "warn" ? "warn" : ""}"></span>`; }).join("");
+  const done = c.steps.filter(x => ["passed", "accepted"].includes(x.state)).length;
+  return `<a class="case-card" href="#/ho-so/${c.id}">
+    <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>${esc(c.name)}</h3>${badge(CASE_ST[s])}</div>
+    <p>${esc(c.desc)}</p>
+    ${why ? `<div class="why">${ic("bell", "i-sm")}${why}</div>` : ""}
+    <div class="foot"><span class="dots" title="${done}/5 bước xong"><span class="sr">${done} trên 5 bước xong</span>${dots}</span><span>Cập nhật ${esc(c.updated)}</span></div>
+  </a>`;
+}
+
+function viewOverview(c) {
+  const s = caseStatus(c), why = waitingWhy(c), req = confirmedReq(c), lr = latestReq(c);
+  const running = c.steps.some(x => x.state === "running");
+  const docs = c.docs ? Object.entries(c.docs) : [];
+  const todo = [];
+  if (s === "waiting" && why) todo.push([why, why.startsWith("Quyết định") || why.startsWith("Reviewer") ? `#/ho-so/${c.id}/tai-lieu?doc=chien-luoc` : why.startsWith("Xác nhận") ? `#/ho-so/${c.id}/tro-chuyen` : `#/ho-so/${c.id}/tien-trinh`]);
+  if (lr && !lr.confirmed) todo.push([`Bản yêu cầu v${lr.v} chưa xác nhận`, `#/ho-so/${c.id}/tro-chuyen`]);
+  return `<div class="page-head"><div><h1>${esc(c.name)} ${cn("CN-03")}</h1><p>${esc(c.desc)}</p></div>
+    <div class="btn-row">${badge(CASE_ST[s])}<button class="btn sm" data-act="rename-case" data-id="${c.id}">${ic("pencil")}Đổi tên</button>${cn("CN-04")}</div></div>
+  ${todo.length ? `<div class="alert wait" style="margin-bottom:var(--s4)">${ic("bell")}<div class="grow"><b>Đang chờ bạn</b>${todo.map(([t, h]) => `<p><a href="${h}">${esc(t)}</a></p>`).join("")}</div></div>` : ""}
+  <div class="grid g2">
+    <section class="card"><div class="card-h"><h2>${ic("activity")}Tiến trình</h2><a class="btn sm" href="#/ho-so/${c.id}/tien-trinh">Mở tiến trình ${ic("arrow", "i-sm")}</a></div>
+      <p class="muted" style="margin-bottom:10px">Bước ${Math.min(5, c.steps.findIndex(x => !["passed", "accepted"].includes(x.state)) + 1 || 5)} trên 5</p>
+      <ol class="mini-steps">${c.steps.map((x, k) => `<li class="mini-step"><span class="num faint">${k + 1}</span><span class="grow">${WF[k].star ? '<span class="star" aria-label="điểm dừng chờ bạn">★ </span>' : ""}${WF[k].name}</span>${stBadge(x.state)}</li>`).join("")}</ol>
+    </section>
+    <section class="card"><div class="card-h"><h2>${ic("check")}Yêu cầu đã xác nhận</h2><a class="btn sm" href="#/ho-so/${c.id}/tro-chuyen">Trò chuyện ${ic("arrow", "i-sm")}</a></div>
+      ${req ? `<p class="muted">Bản v${req.v} · ${req.items.length} yêu cầu · ${req.q.length} câu hỏi mở</p><ul class="yc-list">${req.items.slice(0, 4).map(([id, t]) => `<li class="yc-item"><span class="yc-id">${id}</span><span>${esc(t)}</span></li>`).join("")}</ul>${req.items.length > 4 ? `<p class="muted" style="margin-top:8px">và ${req.items.length - 4} yêu cầu nữa</p>` : ""}` : `<div class="empty" style="padding:var(--s4)">Chưa xác nhận bản yêu cầu nào.</div>`}
+    </section>
+    <section class="card"><div class="card-h"><h2>${ic("file")}Tài liệu mới nhất</h2><a class="btn sm" href="#/ho-so/${c.id}/tai-lieu">Mở tài liệu ${ic("arrow", "i-sm")}</a></div>
+      ${docs.length ? docs.map(([k, d]) => { const v = d.versions.at(-1); return `<p style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><a href="#/ho-so/${c.id}/tai-lieu?doc=${k}">${d.title} v${v.v}</a>${docBadge(c, k)}</p>`; }).join("") : `<p class="muted">Chưa có tài liệu. Tài liệu xuất hiện khi quy trình chạy xong từng bước.</p>`}
+    </section>
+    <section class="card"><div class="card-h"><h2>${ic("upload")}Tài liệu đầu vào</h2><a class="btn sm" href="#/ho-so/${c.id}/dau-vao">Quản lý ${ic("arrow", "i-sm")}</a></div>
+      <p class="muted">${c.inputs.filter(i => i.kind === "file").length} file, ${c.inputs.filter(i => i.kind === "folder").length} thư mục gắn. Agent chỉ được đọc.</p>
+    </section>
+  </div>
+  <section class="card danger-zone" style="margin-top:var(--s5)"><div class="card-h"><h2>Lưu trữ hoặc xóa hồ sơ</h2></div>
+    <p class="muted">Lưu trữ thì ẩn khỏi danh sách chính, mở lại được. Xóa thì mất hẳn hồ sơ và thư mục làm việc của nó.</p>
+    <div class="btn-row"><button class="btn" data-act="archive-case" data-id="${c.id}">${ic("archive")}${c.archived ? "Bỏ lưu trữ" : "Lưu trữ"}</button>${cn("CN-04")}
+    <button class="btn danger" data-act="delete-case" data-id="${c.id}" ${running ? 'aria-disabled="true" title="Đang có lượt chạy, dừng trước khi xóa"' : ""}>${ic("trash")}Xóa hồ sơ</button>${cn("CN-05")}
+    ${running ? `<span class="hint">Đang có lượt chạy. Dừng ở màn Tiến trình rồi mới xóa được.</span>` : ""}</div>
+  </section>`;
+}
+
+function viewChat(c) {
+  const lr = latestReq(c), cr = confirmedReq(c);
+  const typing = S.typing && S.typing.caseId === c.id;
+  const msgs = c.msgs.map(m => m.sys ? `<div class="sys-ev">${ic("check", "i-sm")}${esc(m.text)} · ${m.t}</div>` :
+    `<div class="msg ${m.from === "me" ? "me" : ""}"><span class="avatar ${m.from === "me" ? "me" : ""}" aria-hidden="true">${m.from === "me" ? "Bạn" : "TN"}</span>
+      <div class="bubble"><div class="who"><span>${m.from === "me" ? "Bạn" : "Người tiếp nhận"}</span><span class="faint num">${m.t}</span></div><p>${linkYC(esc(m.text))}</p>${(m.att || []).map(a => `<span class="att">${ic("clip", "i-sm")}${esc(a)}</span>`).join(" ")}</div></div>`).join("");
+  const changed = lr && cr && lr.v !== cr.v;
+  const newIds = lr && cr ? lr.items.filter(([id, t]) => !cr.items.find(x => x[0] === id && x[1] === t)).map(x => x[0]) : [];
+  return `<div class="page-head" style="margin-bottom:var(--s3)"><div><h1>Trò chuyện ${cn("CN-11", "CN-12")}</h1><p>Kể nhu cầu, trả lời câu hỏi. Người tiếp nhận ghi lại thành bản tóm tắt yêu cầu ở khung bên phải.</p></div></div>
+  <div class="tabs split-tabs" role="tablist" aria-label="Chọn khung">
+    <button class="tab" role="tab" aria-selected="${S.chatShow === "chat"}" data-act="chat-show" data-v="chat">${ic("msg")}Hội thoại</button>
+    <button class="tab" role="tab" aria-selected="${S.chatShow === "req"}" data-act="chat-show" data-v="req">${ic("file")}Bản yêu cầu ${lr ? `v${lr.v}` : ""}</button>
+  </div>
+  <div class="split" data-show="${S.chatShow}">
+    <section class="pane chat-pane" aria-label="Hội thoại">
+      <div class="pane-h"><div style="display:flex;gap:10px;align-items:center"><span class="avatar" aria-hidden="true">TN</span><div><b>Người tiếp nhận</b><div class="hint">Persona v${AG("tiep-nhan").ver} · engine ${AG("tiep-nhan").engine}</div></div></div>
+        ${c.steps.some(s => s.state === "running") ? `<span class="badge t-muted">${ic("clock")}Đang có lượt chạy khác, tin mới sẽ vào hàng đợi ${cn("CN-32")}</span>` : ""}</div>
+      <div class="pane-b" id="chat-scroll"><div class="msgs">${msgs}
+        ${typing ? `<div class="msg"><span class="avatar" aria-hidden="true">TN</span><div class="bubble"><div class="typing" role="status"><i></i><i></i><i></i> ${S.typing.queued ? "Trong hàng đợi (vị trí 1), chờ lượt đang chạy xong…" : "Người tiếp nhận đang soạn…"}</div></div></div>` : ""}
+      </div></div>
+      <form class="composer" data-form="send">
+        ${S.attach.length ? `<div class="pending-att">${S.attach.map((a, i) => `<span class="att">${ic("clip", "i-sm")}${esc(a)}<button type="button" class="icon-btn" style="width:28px;height:28px" data-act="rm-att" data-i="${i}" aria-label="Bỏ ${esc(a)}">${ic("x", "i-sm")}</button></span>`).join("")} ${cn("CN-09")}</div>` : ""}
+        <div class="composer-box">
+          <label class="icon-btn" title="Đính kèm file" style="cursor:pointer">${ic("clip")}<span class="sr">Đính kèm file</span><input type="file" multiple class="sr" data-change="attach"></label>
+          <label class="sr" for="msg">Tin nhắn cho Người tiếp nhận</label>
+          <textarea id="msg" name="msg" rows="1" placeholder="Nhập tin nhắn… (Enter để gửi, Shift+Enter xuống dòng)" ${typing ? "" : ""}></textarea>
+          <button class="btn primary" type="submit" ${typing ? 'disabled aria-disabled="true"' : ""} aria-label="Gửi">${ic(typing ? "loader" : "send", typing ? "spin" : "")}<span>Gửi</span></button>
+        </div>
+        <div class="hint" style="margin-top:6px">File đính kèm tự vào Tài liệu đầu vào. Nút Gửi khóa trong lúc chờ, bấm nhiều lần vẫn chỉ một lượt. ${cn("CN-09", "CN-33")}</div>
+      </form>
+    </section>
+    <section class="pane req-pane" aria-label="Bản tóm tắt yêu cầu">${reqPanel(c, lr, cr, changed, newIds)}</section>
+  </div>`;
+}
+function reqPanel(c, lr, cr, changed, newIds) {
+  if (!lr) return `<div class="pane-h"><b>Bản tóm tắt yêu cầu</b>${cn("CN-13")}</div><div class="pane-b"><div class="empty">${ic("file")}<h3>Chưa có bản yêu cầu</h3><p>Sau lượt trả lời đầu tiên, Người tiếp nhận sẽ ghi yêu cầu ở đây, mỗi yêu cầu có mã YC-1, YC-2…</p></div></div>`;
+  const editing = S.editReq === c.id;
+  const st = lr.confirmed ? `<span class="badge t-ok">${ic("check")}Đã xác nhận</span>` : `<span class="badge t-wait">${ic("bell")}Chưa xác nhận</span>`;
+  return `<div class="pane-h"><div><b>Bản tóm tắt yêu cầu</b> <span class="muted num">v${lr.v}</span> ${cn("CN-13")}<div class="hint">${esc(lr.why || "")} · ${lr.at || ""}</div></div>${st}</div>
+  <div class="pane-b">
+    ${changed ? `<div class="alert warn" style="margin-bottom:var(--s4)">${ic("alert")}<div class="grow"><b>Khác bản đã xác nhận v${cr.v}</b><p>Nếu xác nhận v${lr.v}, các tài liệu làm theo v${cr.v} sẽ chuyển sang Cần làm lại.</p></div>${cn("CN-17")}</div>` : ""}
+    ${editing ? `<form data-form="edit-req">
+      <div class="field"><label for="ctx">Bối cảnh</label><textarea class="textarea" id="ctx" name="ctx">${esc(lr.ctx)}</textarea></div>
+      <div class="field"><label for="goal">Mục tiêu</label><textarea class="textarea" id="goal" name="goal" style="min-height:64px">${esc(lr.goal)}</textarea></div>
+      ${lr.items.map(([id, t]) => `<div class="field"><label for="f-${id}">${id}</label><input class="input" id="f-${id}" name="${id}" value="${esc(t)}"></div>`).join("")}
+      <div class="btn-row"><button class="btn primary" type="submit">${ic("check")}Lưu thành v${lr.v + 1}</button><button class="btn" type="button" data-act="cancel-edit-req">Hủy</button></div>
+      <p class="hint" style="margin-top:8px">Mỗi lần sửa tay tạo phiên bản mới, không ghi đè.</p></form>` : `
+    <div class="req-sec"><h3>Bối cảnh</h3><p>${esc(lr.ctx)}</p></div>
+    <div class="req-sec"><h3>Mục tiêu</h3><p>${esc(lr.goal)}</p></div>
+    <div class="req-sec"><h3>Danh sách yêu cầu</h3><ul class="yc-list">${lr.items.map(([id, t]) => `<li class="yc-item ${newIds.includes(id) ? "is-new" : ""}"><span class="yc-id">${id}</span><span>${esc(t)}${newIds.includes(id) ? ` <span class="badge t-wait">mới / đổi</span>` : ""}</span></li>`).join("")}</ul></div>
+    ${lr.cons.length ? `<div class="req-sec"><h3>Ràng buộc</h3><ul>${lr.cons.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    ${lr.out.length ? `<div class="req-sec"><h3>Ngoài phạm vi</h3><ul>${lr.out.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>` : ""}
+    <div class="req-sec"><h3>Câu hỏi mở ${cn("CN-14")}</h3>${lr.q.length ? lr.q.map(x => `<div class="oq"><span>${ic("help", "i-sm")} ${esc(x)}</span><button class="btn sm" data-act="answer-q" data-q="${esc(x)}">Trả lời</button></div>`).join("") : `<p class="muted">Không còn câu hỏi mở.</p>`}</div>`}
+  </div>
+  ${editing ? "" : `<div class="composer btn-row" style="justify-content:space-between">
+    <div class="btn-row"><button class="btn sm" data-act="edit-req">${ic("pencil")}Sửa tay</button>${cn("CN-15")}
+    <button class="btn sm" data-act="cmp-req" ${c.req.length < 2 ? "disabled" : ""}>${ic("diff")}So sánh phiên bản</button>${cn("CN-18")}</div>
+    <div class="btn-row">${lr.confirmed ? `<span class="hint">${ic("lock", "i-sm")} Đang dùng làm đầu vào</span>` : `<button class="btn primary" data-act="confirm-req">${ic("check")}Xác nhận v${lr.v}</button>`}${cn("CN-16")}</div>
+  </div>`}`;
+}
+const linkYC = s => s.replace(/\bYC-(\d+)\b/g, '<span class="yc">YC-$1</span>');
+
+function viewProgress(c) {
+  const anyRun = c.steps.some(s => s.state === "running");
+  const canStart = c.steps[1].state === "accepted" && c.steps.slice(2, 4).every(s => s.state === "waiting");
+  const lastRun = c.runs[0];
+  return `<div class="page-head"><div><h1>Tiến trình ${cn("CN-22", "CN-23")}</h1><p>Các bước chạy lần lượt. ★ là điểm dừng chờ bạn. Lượt chạy thuộc về máy chủ: đóng tab không làm dừng.</p></div>
+    <div class="btn-row">${canStart ? `<button class="btn primary" data-act="start-wf">${ic("play")}Chạy quy trình</button>` : ""}<a class="btn" href="#/doi/quy-trinh">${ic("pencil")}Sửa quy trình</a></div></div>
+  ${c.main ? `<div class="demo-note" style="margin-bottom:var(--s4)"><label for="scn"><b>Chỉ có trong demo:</b> chọn tình huống để xem từng trạng thái</label>
+    <select id="scn" class="select" style="max-width:420px;margin-top:6px" data-change="scenario">${Object.entries(SCN).map(([k, v]) => `<option value="${k}" ${S.scn === k ? "selected" : ""}>${v.label}</option>`).join("")}</select></div>` : ""}
+  <div class="grid" style="grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start" id="prog-grid">
+    <section aria-label="Các bước"><ol class="steps">${c.steps.map((s, k) => stepItem(c, s, k)).join("")}</ol></section>
+    <section class="grid">
+      <div class="card tight"><div class="log-head"><h2 style="display:flex;gap:8px;align-items:center">${ic("terminal")}Log lượt chạy ${cn("CN-31", "CN-56")}</h2>${anyRun ? `<span class="live">Trực tiếp</span>` : `<span class="hint">Lượt gần nhất</span>`}</div>
+        <pre class="log" id="log" aria-live="off" tabindex="0" aria-label="Log lượt chạy">${(c.log.length ? c.log : seedLog(c)).map(logLine).join("\n")}</pre>
+        <p class="hint" style="margin:8px 0 0">Mật khẩu, khóa bị che trước khi hiện. Tải lại trang vẫn thấy phần log đã có.</p></div>
+      <div class="card tight"><div class="card-h" style="margin-bottom:8px"><h2>Hàng đợi ${cn("CN-32")}</h2></div>
+        ${S.queue.filter(x => x.caseId === c.id).length ? S.queue.filter(x => x.caseId === c.id).map((x, i) => `<p>${i + 1}. ${esc(x.label)} <span class="badge t-muted">${ic("clock")}Chờ</span></p>`).join("") : `<p class="muted" style="margin:0">Không có lượt nào chờ. Mỗi hồ sơ chạy một lượt ghi tại một thời điểm.</p>`}</div>
+    </section>
+  </div>
+  <section class="card" style="margin-top:var(--s5)"><div class="card-h"><h2>${ic("history")}Lịch sử lượt chạy ${cn("CN-28", "CN-34", "CN-49")}</h2><span class="hint">Mỗi lượt ghi agent, phiên bản persona, engine và kết quả</span></div>
+    ${c.runs.length ? `<div class="tbl-wrap"><table><thead><tr><th scope="col">Lượt</th><th scope="col">Agent</th><th scope="col">Việc</th><th scope="col">Persona</th><th scope="col">Engine</th><th scope="col">Kết quả</th><th scope="col">Thời gian</th></tr></thead><tbody>
+      ${c.runs.map(([id, ag, what, pv, eng, tone, res, dur]) => `<tr><td class="mono">${id}</td><td>${ag}</td><td>${what}</td><td class="num">v${pv}</td><td><code>${eng}</code></td><td><span class="badge t-${tone}">${ic(tone === "ok" ? "check" : tone === "err" ? "x" : tone === "warn" ? "pause" : tone === "run" ? "loader" : "square", tone === "run" ? "spin" : "")}${res}</span></td><td class="num">${dur}</td></tr>`).join("")}
+    </tbody></table></div><p class="hint">Các loại kết quả: Thành công · Thất bại · Hết giờ · Đã hủy · Hết hạn mức · Gián đoạn.</p>` : `<p class="muted">Chưa có lượt chạy nào.</p>`}
+  </section>`;
+}
+function seedLog(c) {
+  const k = c.steps.findIndex(s => ["running", "paused_quota", "interrupted", "cancelled"].includes(s.state));
+  const stamp = (arr, h, m) => arr.map(([t, x], i) => [t, x, `${h}:${String(m + Math.floor(i * 4 / 60)).padStart(2, "0")}:${String((i * 4) % 60).padStart(2, "0")}`]);
+  if (k < 0) return c.docs ? stamp([
+    ["", "Tự sửa lần 1: gửi lại Chuyên viên chiến lược kèm báo cáo Reviewer (lần chấm 1: Chưa đạt)"],
+    ["", "Persona: Chuyên viên chiến lược · phiên bản 4"],
+    ["sec", "agent-ctl run --agent-id chien-luoc --engine claude --timeout 600 --persona-path …/persona-v4"],
+    ["sec", "Biến môi trường ANTHROPIC_API_KEY=•••••••• (đã che)"],
+    ["", "Thay phương án C bằng phương án không nhượng quyền (YC-6)"],
+    ["", "Đưa YC-4, YC-5 vào từng phương án và bảng so sánh"],
+    ["", "Ghi outputs/chien-luoc/v2/ (phiên bản mới, không ghi đè v1)"],
+    ["ok", "Lượt chạy xong · mã thoát 0 · 38 giây"],
+    ["ok", "Kiểm tra tự động: đủ mục bắt buộc ✓ · nhắc đủ YC-1 … YC-6 ✓"],
+    ["", "Reviewer chấm Phương án chiến lược v2 (lần chấm 2)"],
+    ["ok", "Reviewer: Đạt, 6/6 yêu cầu được trả lời"],
+    ["", "Chờ bạn quyết định ★"]], "11", 5) : [];
+  const s = c.steps[k], scr = LOG_SCRIPT(c, k), lines = stamp(scr.slice(0, s.li), "10", 44);
+  if (s.state === "paused_quota") lines.push(["warn", "Engine báo hết hạn mức. Đã tạm dừng gọn, kết quả các bước trước giữ nguyên."]);
+  if (s.state === "interrupted") lines.push(["warn", "Server khởi động lại. Lượt này chuyển sang Bị gián đoạn; đã dọn 2 tiến trình sót."]);
+  c.log = lines.slice(); return c.log;
+}
+function logLine([t, x, at]) {
+  const ts = `<span class="ts">[${esc(at || new Date().toTimeString().slice(0, 8))}]</span> `;
+  return ts + (t ? `<span class="${t}">${esc(x)}</span>` : esc(x));
+}
+function stepItem(c, s, k) {
+  const w = WF[k], a = w.agent ? AG(w.agent) : null, tone = toneOf(s.state);
+  const cls = { ok: "s-ok", run: "s-run", wait: "s-wait", warn: "s-warn", info: "s-info" }[tone] || "";
+  const icn = { passed: "check", accepted: "check", running: "loader", needs_user: "bell", in_review: "shield", paused_quota: "pause", interrupted: "alert", stale: "rotate", cancelled: "square", active: "msg", waiting: w.star ? "star" : "circle", queued: "clock" }[s.state] || "circle";
+  let rv = "";
+  if (s.review) {
+    const r = s.review;
+    rv = `<div class="step-review">
+      <span class="badge ${r.auto === "ok" ? "t-ok" : "t-err"}">${ic(r.auto === "ok" ? "check" : "x")}Kiểm tra tự động</span>${cn("CN-41")}
+      <span class="badge ${r.void ? "t-muted" : r.rv === "pass" ? "t-ok" : r.rv === "fail" ? "t-err" : "t-warn"}">${ic(r.rv === "pass" ? "shield" : r.rv === "fail" ? "x" : "alert")}${r.void ? "Kết quả duyệt hết hiệu lực" : r.rv === "pass" ? `Reviewer: Đạt (lần ${r.round})` : r.rv === "fail" ? `Reviewer: Chưa đạt (lần ${r.round})` : "Chưa nghiệm thu: Reviewer hết giờ"}</span>${cn(r.void ? "CN-46" : r.rv === "error" ? "CN-44" : "CN-42")}
+      ${s.fixes ? `<span class="badge t-muted">${ic("rotate")}Tự sửa ${s.fixes}/${S.wf[k]?.maxFix ?? 2} lần</span>${cn("CN-26")}` : ""}</div>`;
+  }
+  let act = "";
+  if (s.state === "running") act = s.stopping ? `<button class="btn sm" disabled>${ic("loader", "spin")}Đang dừng, chờ tiến trình con thoát…</button>` : `<button class="btn sm danger" data-act="stop" data-k="${k}">${ic("square")}Dừng</button>${cn("CN-24")}`;
+  else if (["paused_quota", "interrupted", "cancelled"].includes(s.state)) act = `<button class="btn sm primary" data-act="resume" data-k="${k}">${ic("play")}Chạy tiếp</button>${cn("CN-25", s.state === "paused_quota" ? "CN-27" : s.state === "interrupted" ? "CN-35" : "CN-24")}`;
+  else if (w.kind === "work" && ["passed", "stale"].includes(s.state)) act = `<button class="btn sm ${s.state === "stale" ? "primary" : ""}" data-act="rerun" data-k="${k}">${ic("rotate")}Chạy lại từ bước này</button>${cn("CN-25")}`;
+  else if (w.kind === "work" && s.state === "needs_user") act = `<a class="btn sm primary" href="#/ho-so/${c.id}/tai-lieu?doc=${w.doc}">${ic("file")}Xem và quyết định</a>${s.review?.rv === "error" ? `<button class="btn sm" data-act="rereview" data-k="${k}">${ic("shield")}Chấm lại</button>` : ""}<button class="btn sm" data-act="rerun" data-k="${k}">${ic("rotate")}Chạy lại</button>`;
+  else if (k === 4 && s.state === "needs_user") act = `<a class="btn sm primary" href="#/ho-so/${c.id}/tai-lieu?doc=chien-luoc">${ic("file")}Quyết định</a>${cn("CN-45")}`;
+  else if (k === 1 && s.state !== "accepted") act = `<a class="btn sm" href="#/ho-so/${c.id}/tro-chuyen">${ic("msg")}Tới trò chuyện</a>`;
+  const explain = { paused_quota: "Engine báo hết hạn mức. Kết quả các bước trước giữ nguyên. Bấm Chạy tiếp khi có lại hạn mức.", interrupted: "Lượt này đang chạy thì máy chủ tắt. Đã dọn tiến trình sót; bấm Chạy tiếp để làm lại bước này.", stale: "Bản yêu cầu đã đổi sau khi bước này làm xong. Kết quả cũ vẫn đọc được nhưng cần làm lại." }[s.state];
+  return `<li class="step ${cls} ${["running", "needs_user", "paused_quota", "interrupted"].includes(s.state) ? "is-focus" : ""}">
+    <span class="step-ic" aria-hidden="true">${ic(icn, s.state === "running" ? "spin" : "")}</span>
+    <div class="step-body"><div class="step-top"><h3>${w.star ? `<span class="star" aria-hidden="true">★</span>` : ""}${k + 1}. ${w.name}</h3>${stBadge(s.state)}</div>
+      <div class="step-meta">${a ? `<span>${ic("bot", "i-sm")} ${a.name} · persona v${a.ver}</span>` : `<span>${ic("users", "i-sm")} Bạn</span>`}${s.note ? `<span>${esc(s.note)}</span>` : ""}</div>
+      ${explain ? `<p class="hint" style="margin:6px 0 0">${explain}</p>` : ""}
+      ${rv}${act ? `<div class="step-actions btn-row">${act}</div>` : ""}</div></li>`;
+}
+
+/* ---------- Docs ---------- */
+function docBadge(c, k) {
+  const d = c.dec[k];
+  if (d?.kind === "accepted") return `<span class="badge t-ok">${ic("check")}Bạn đã chấp nhận</span>`;
+  if (d?.kind === "dropped") return `<span class="badge t-err">${ic("x")}Đã bỏ</span>`;
+  const step = c.steps[k === "phan-tich" ? 2 : 3];
+  if (step.state === "stale") return `<span class="badge t-warn">${ic("rotate")}Cần làm lại</span>`;
+  if (step.state === "running") return `<span class="badge t-run">${ic("loader", "spin")}Đang làm bản mới</span>`;
+  if (step.review?.rv === "error") return `<span class="badge t-warn">${ic("alert")}Chưa nghiệm thu</span>`;
+  if (step.review?.rv === "fail") return `<span class="badge t-err">${ic("x")}Reviewer: Chưa đạt</span>`;
+  if (step.state === "passed" || step.state === "needs_user") return `<span class="badge t-ok">${ic("shield")}Reviewer: Đạt</span>`;
+  return stBadge(step.state);
+}
+function reqToMd(r) {
+  return `# Bản tóm tắt yêu cầu\n## Bối cảnh\n${r.ctx}\n## Mục tiêu\n${r.goal}\n## Danh sách yêu cầu\n${r.items.map(([id, t]) => `- **${id}:** ${t}`).join("\n")}\n## Ràng buộc\n${r.cons.map(x => "- " + x).join("\n")}\n## Ngoài phạm vi\n${r.out.map(x => "- " + x).join("\n")}\n## Câu hỏi mở\n${r.q.map(x => "- " + x).join("\n")}`;
+}
+function decisionPending(c, k) {
+  if (c.dec[k]) return false;
+  const s = c.steps[k === "phan-tich" ? 2 : 3];
+  return c.steps[4].state === "needs_user" || (k === "chien-luoc" && s.state === "needs_user");
+}
+function viewDocs(c, r) {
+  if (!c.docs) return `<div class="page-head"><div><h1>Tài liệu ${cn("CN-36")}</h1></div></div><div class="card empty">${ic("file")}<h3>Chưa có tài liệu nào</h3><p>Tài liệu xuất hiện sau khi quy trình chạy xong từng bước. Bản mẫu đầy đủ có ở hồ sơ “Chuỗi cà phê mang đi tại Đà Nẵng”.</p><a class="btn" href="#/ho-so/hs-1/tai-lieu">Xem hồ sơ mẫu</a></div>`;
+  const keys = ["yeu-cau", ...Object.keys(c.docs)];
+  const key = keys.includes(r.q.get("doc")) ? r.q.get("doc") : "chien-luoc";
+  const tab = r.q.get("tab") || "doc";
+  const isReq = key === "yeu-cau";
+  const versions = isReq ? c.req.map(x => ({ v: x.v, at: x.at, why: x.why + (x.confirmed ? " · đã xác nhận" : ""), src: reqToMd(x) })) : c.docs[key].versions;
+  const vSel = +r.q.get("v") || versions.at(-1).v;
+  const ver = versions.find(x => x.v === vSel) || versions.at(-1);
+  const title = isReq ? "Bản tóm tắt yêu cầu" : c.docs[key].title;
+  const agent = isReq ? AG("tiep-nhan") : AG(c.docs[key].agent);
+  const href = (o = {}) => { const q = new URLSearchParams({ doc: key, tab, v: ver.v, ...o }); return `#/ho-so/${c.id}/tai-lieu?${q}`; };
+  const tabs = [["doc", "Đọc", "eye", "CN-36"], ["history", "Lịch sử phiên bản", "history", "CN-37"], ["diff", "So sánh", "diff", "CN-38"], ["trace", "Truy vết YC", "link", "CN-39"]];
+  if (!isReq) tabs.push(["review", "Nghiệm thu", "shield", "CN-41"]);
+  const heads = [...ver.src.matchAll(/^## (.*)$/gm)].map(m => m[1]);
+  let body = "";
+  if (tab === "doc") body = `<article class="prose">${md(ver.src)}</article>`;
+  else if (tab === "history") body = histView(versions, href, ver);
+  else if (tab === "diff") body = diffView(versions, r, href);
+  else if (tab === "trace") body = traceView(c, ver);
+  else if (tab === "review") body = reviewView(c, key, ver);
+  return `<div class="doc-layout">
+    <nav class="doc-list" aria-label="Danh sách tài liệu">${keys.map(k => {
+      const t = k === "yeu-cau" ? "Bản tóm tắt yêu cầu" : c.docs[k].title;
+      const v = k === "yeu-cau" ? latestReq(c).v : c.docs[k].versions.at(-1).v;
+      const b = k === "yeu-cau" ? (latestReq(c).confirmed ? `<span class="badge t-ok">${ic("check")}Đã xác nhận</span>` : `<span class="badge t-wait">${ic("bell")}Chưa xác nhận</span>`) : docBadge(c, k);
+      return `<a class="doc-link" href="#/ho-so/${c.id}/tai-lieu?doc=${k}" ${k === key ? 'aria-current="page"' : ""}><b>${t}</b><small>Phiên bản ${v}</small>${b}</a>`;
+    }).join("")}
+      <button class="btn sm" data-act="dl-all" style="margin-top:6px">${ic("download")}Tải cả gói (.md)</button>${cn("CN-40")}
+    </nav>
+    <div style="min-width:0">
+      ${!isReq && decisionPending(c, key) ? decideBar(c, key, ver) : ""}
+      ${!isReq && c.dec[key] ? decidedBar(c, key) : ""}
+      ${!isReq && c.steps[key === "phan-tich" ? 2 : 3].state === "stale" ? `<div class="alert warn" style="margin-bottom:var(--s4)">${ic("rotate")}<div class="grow"><b>Cần làm lại</b><p>Tài liệu này làm theo bản yêu cầu cũ. Kết quả duyệt cũ hết hiệu lực. ${cn("CN-46")}</p></div><a class="btn sm" href="#/ho-so/${c.id}/tien-trinh">Tới Tiến trình</a></div>` : ""}
+      <div class="doc-head"><div><h1>${title} <span class="muted num" style="font-weight:500">v${ver.v}</span></h1><p class="muted" style="margin:4px 0 0">${agent.name} · ${esc(ver.why)} · ${ver.at}</p></div>
+        <div class="btn-row"><label class="sr" for="vsel">Chọn phiên bản</label><select id="vsel" class="select" style="width:auto;min-height:36px" data-change="ver">${versions.map(x => `<option value="${x.v}" ${x.v === ver.v ? "selected" : ""}>Phiên bản ${x.v}</option>`).join("")}</select>
+          <button class="btn sm" data-act="dl" data-doc="${key}" data-v="${ver.v}">${ic("download")}Tải .md</button>${cn("CN-40")}</div></div>
+      <div class="tabs" role="tablist" aria-label="Chế độ xem">${tabs.map(([t, l, i, id]) => `<a class="tab" role="tab" aria-selected="${tab === t}" href="${href({ tab: t })}">${ic(i)}${l}${cnTag(id)}</a>`).join("")}</div>
+      ${body}
+    </div>
+    ${tab === "doc" ? `<nav class="toc" aria-label="Mục lục"><h2>Mục lục</h2>${heads.map((h, i) => `<a href="#sec-${i}" data-act="toc" data-i="${i}">${esc(h)}</a>`).join("")}</nav>` : "<div></div>"}
+  </div>`;
+}
+function decideBar(c, key, ver) {
+  const s = c.steps[key === "phan-tich" ? 2 : 3];
+  const note = s.review?.rv === "fail" ? "Reviewer chưa đạt sau 2 lần tự sửa. Bạn vẫn quyết định được." : s.review?.rv === "error" ? "Reviewer hết giờ, tài liệu Chưa nghiệm thu. Bạn có thể chấm lại hoặc quyết định luôn." : "Reviewer đã chấm Đạt. Quyết định cuối là của bạn.";
+  return `<div class="alert wait decide" role="region" aria-label="Quyết định">${ic("bell")}<div class="grow"><b>Đến lượt bạn: ${c.docs[key].title} v${ver.v}</b> ${cn("CN-45")}<p>${note}</p>
+    <div class="btn-row"><button class="btn primary" data-act="accept" data-doc="${key}">${ic("check")}Chấp nhận</button><button class="btn" data-act="revise" data-doc="${key}">${ic("pencil")}Yêu cầu sửa</button><span class="sp"></span><button class="btn danger" data-act="drop" data-doc="${key}">${ic("x")}Bỏ</button></div></div></div>`;
+}
+function decidedBar(c, key) {
+  const d = c.dec[key];
+  return `<div class="alert ${d.kind === "accepted" ? "ok" : "err"}" style="margin-bottom:var(--s4)">${ic(d.kind === "accepted" ? "check" : "x")}<div class="grow"><b>${d.kind === "accepted" ? `Bạn đã chấp nhận v${d.v}` : `Bạn đã bỏ v${d.v}`}</b><p>Lúc ${d.at}. Nếu tài liệu hoặc yêu cầu đổi, quyết định này hết hiệu lực.</p></div><button class="btn sm" data-act="undo-dec" data-doc="${key}">Hoàn tác</button></div>`;
+}
+function histView(versions, href, cur) {
+  return `<div class="tbl-wrap"><table><thead><tr><th scope="col">Phiên bản</th><th scope="col">Lúc</th><th scope="col">Vì sao có bản này</th><th scope="col"><span class="sr">Hành động</span></th></tr></thead><tbody>
+    ${[...versions].reverse().map(x => `<tr><td class="num"><b>v${x.v}</b>${x.v === cur.v ? ' <span class="badge t-run">Đang xem</span>' : ""}</td><td class="num">${x.at}</td><td>${esc(x.why)}</td><td><div class="btn-row"><a class="btn sm" href="${href({ tab: "doc", v: x.v })}">Đọc</a>${x.v > 1 ? `<a class="btn sm" href="${href({ tab: "diff", a: x.v - 1, b: x.v })}">So với v${x.v - 1}</a>` : ""}</div></td></tr>`).join("")}
+  </tbody></table></div><p class="hint">Bản mới không bao giờ ghi đè bản cũ. ${cn("CN-30")}</p>`;
+}
+function diffView(versions, r, href) {
+  if (versions.length < 2) return `<div class="card empty">${ic("diff")}<h3>Mới có một phiên bản</h3><p>So sánh có khi tài liệu có từ hai phiên bản.</p></div>`;
+  const a = +r.q.get("a") || versions.at(-2).v, b = +r.q.get("b") || versions.at(-1).v;
+  const A = versions.find(x => x.v === a) || versions.at(-2), B = versions.find(x => x.v === b) || versions.at(-1);
+  const d = diffLines(A.src, B.src);
+  const add = d.filter(x => x[0] === "+").length, del = d.filter(x => x[0] === "-").length;
+  let html = "", run = [];
+  const flush = () => { if (!run.length) return; if (run.length > 4) { html += run.slice(0, 1).map(l => `<div>${esc(l)}</div>`).join("") + `<div class="gap">… ${run.length - 2} dòng không đổi</div>` + `<div>${esc(run.at(-1))}</div>`; } else html += run.map(l => `<div>${esc(l)}</div>`).join(""); run = []; };
+  d.forEach(([t, l]) => { if (t === "=") run.push(l); else { flush(); html += `<div class="${t === "+" ? "add" : "del"}"><span class="sr">${t === "+" ? "Thêm: " : "Bỏ: "}</span>${esc(l)}</div>`; } });
+  flush();
+  const sel = (n, v) => `<select class="select" style="width:auto;min-height:36px" id="cmp-${n}" data-change="cmp-${n}">${versions.map(x => `<option value="${x.v}" ${x.v === v ? "selected" : ""}>v${x.v}</option>`).join("")}</select>`;
+  return `<div class="btn-row" style="margin-bottom:var(--s3)"><label for="cmp-a">Từ</label>${sel("a", A.v)}<label for="cmp-b">đến</label>${sel("b", B.v)}<span class="badge t-ok">+${add} dòng</span><span class="badge t-err">−${del} dòng</span></div>
+    ${add + del ? `<div class="diff" role="region" aria-label="Khác biệt giữa hai phiên bản">${html}</div>` : `<div class="alert info">${ic("help")}<div class="grow"><b>Hai phiên bản giống nhau về nội dung</b></div></div>`}`;
+}
+function traceView(c, ver) {
+  const req = confirmedReq(c), tr = traceOf(ver.src);
+  const rows = req.items.map(([id, t]) => [id, t, tr[id] ? [...tr[id]] : null]);
+  const miss = rows.filter(x => !x[2]).length;
+  return `<p class="muted">Đối chiếu với bản yêu cầu đã xác nhận v${req.v}. Bấm vào mã YC trong tài liệu để tới đây.</p>
+  ${miss ? `<div class="alert err" style="margin-bottom:var(--s3)">${ic("alert")}<div class="grow"><b>${miss} yêu cầu chưa được trả lời</b></div></div>` : `<div class="alert ok" style="margin-bottom:var(--s3)">${ic("check")}<div class="grow"><b>Mọi yêu cầu đều có chỗ trả lời</b></div></div>`}
+  <div class="tbl-wrap"><table><thead><tr><th scope="col">Mã</th><th scope="col">Yêu cầu</th><th scope="col">Được trả lời ở mục</th></tr></thead><tbody>
+    ${rows.map(([id, t, secs]) => `<tr id="tr-${id}" ${S.hlYC === id ? 'style="background:var(--primary-soft)"' : ""}><td><span class="yc">${id}</span></td><td>${esc(t)}</td><td>${secs ? secs.map(esc).join(" · ") : `<span class="badge t-err">${ic("x")}Chưa được trả lời</span>`}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function reviewView(c, key, ver) {
+  const req = confirmedReq(c), ac = autoCheck(key, ver.src, req.items);
+  const step = c.steps[key === "phan-tich" ? 2 : 3];
+  const rep = c.reports.filter(x => x.doc === key && x.ver === ver.v).at(-1);
+  const voided = step.review?.void;
+  const err = step.review?.rv === "error" && ver.v === c.docs[key].versions.at(-1).v;
+  return `<div class="grid g2" style="align-items:start">
+    <section class="card tight"><div class="card-h" style="margin-bottom:8px"><h2>${ic("check")}Kiểm tra tự động ${cn("CN-41")}</h2>${ac.ok ? `<span class="badge t-ok">${ic("check")}Qua</span>` : `<span class="badge t-err">${ic("x")}Không qua</span>`}</div>
+      <p class="hint">Chạy trước Reviewer. Không qua thì không gửi Reviewer.</p>
+      <div class="crit">${ac.secs.map(([n, ok]) => `<div class="crit-row ${ok ? "ok" : "no"}">${ic(ok ? "check" : "x")}<div>Có mục “${esc(n)}”</div></div>`).join("")}
+      <div class="crit-row ${ac.yc.every(x => x[1]) ? "ok" : "no"}">${ic(ac.yc.every(x => x[1]) ? "check" : "x")}<div>Nhắc đủ yêu cầu đã xác nhận<p>${ac.yc.map(([id, ok]) => `${id} ${ok ? "✓" : "✗"}`).join(" · ")}</p></div></div></div>
+    </section>
+    <section class="card tight"><div class="card-h" style="margin-bottom:8px"><h2>${ic("shield")}Báo cáo Reviewer ${cn("CN-42", "CN-43")}</h2>
+      ${err ? `<span class="badge t-warn">${ic("alert")}Chưa nghiệm thu</span>` : rep ? `<span class="badge ${voided ? "t-muted" : rep.result === "pass" ? "t-ok" : "t-err"}">${ic(rep.result === "pass" ? "check" : "x")}${voided ? "Hết hiệu lực" : rep.result === "pass" ? "Đạt" : "Chưa đạt"}</span>` : ""}</div>
+      ${err ? `<div class="alert warn">${ic("alert")}<div class="grow"><b>Reviewer hết giờ sau 600 giây</b><p>Không coi là đạt. Bạn có thể chấm lại hoặc tự quyết định. ${cn("CN-44")}</p></div></div><div class="btn-row" style="margin-top:10px"><button class="btn sm" data-act="rereview" data-k="${key === "phan-tich" ? 2 : 3}">${ic("shield")}Chấm lại</button></div>` :
+        rep ? `<p class="hint">Phiên bản v${rep.ver} · lần chấm ${rep.round} · ${rep.at} · mã băm <code>${(rep.id + key).split("").reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(16).slice(0, 8)}</code></p>
+        ${voided ? `<div class="alert warn" style="margin-bottom:8px">${ic("rotate")}<div class="grow"><b>Hết hiệu lực</b><p>Yêu cầu đã đổi sau lần chấm này. ${cn("CN-46")}</p></div></div>` : ""}
+        <div class="crit">${rep.crit.map(([n, ok, why]) => `<div class="crit-row ${ok ? "ok" : "no"}">${ic(ok ? "check" : "x")}<div><b>${n}</b>: ${ok ? "Đạt" : "Chưa đạt"}<p>${linkYC(esc(why))}</p></div></div>`).join("")}</div>
+        ${rep.missing.length ? `<h3 style="margin:12px 0 6px">YC chưa được trả lời</h3><ul>${rep.missing.map(x => `<li>${linkYC(esc(x))}</li>`).join("")}</ul>` : ""}
+        ${rep.fixes.length ? `<h3 style="margin:12px 0 6px">Chỗ cần sửa</h3><ol>${rep.fixes.map(x => `<li>${linkYC(esc(x))}</li>`).join("")}</ol><p class="hint">Đã trả về Chuyên viên chiến lược kèm lý do; bản sửa là v${rep.ver + 1}. ${cn("CN-26")}</p>` : ""}` :
+        `<p class="muted">Phiên bản này chưa được Reviewer chấm.</p>`}
+    </section></div>
+    <section class="card tight" style="margin-top:var(--s4)"><h2 style="margin-bottom:8px">Các lần chấm của tài liệu này</h2>
+      <div class="tbl-wrap"><table><thead><tr><th scope="col">Lần</th><th scope="col">Phiên bản</th><th scope="col">Kết luận</th><th scope="col">Lúc</th></tr></thead><tbody>
+      ${c.reports.filter(x => x.doc === key).map(x => `<tr><td class="num">${x.round}</td><td class="num">v${x.ver}</td><td>${x.result === "pass" ? `<span class="badge t-ok">${ic("check")}Đạt</span>` : `<span class="badge t-err">${ic("x")}Chưa đạt</span>`}</td><td class="num">${x.at}</td></tr>`).join("")}
+      </tbody></table></div></section>`;
+}
+
+/* ---------- Inputs ---------- */
+function viewInputs(c) {
+  return `<div class="page-head"><div><h1>Tài liệu đầu vào ${cn("CN-06", "CN-07", "CN-08")}</h1><p>Đưa những gì đội cần đọc: file, bảng tính, thư mục dự án. Agent chỉ được đọc, không sửa được.</p></div>
+    <button class="btn" data-act="mount">${ic("folder")}Gắn thư mục trên máy</button></div>
+  <label class="drop" id="drop" tabindex="0" data-drop="1">${ic("upload")}<b>Kéo thả file vào đây, hoặc bấm để chọn</b><span class="hint">Nhiều file một lúc. Giữ tên gốc. Dữ liệu ở lại trên máy bạn.</span><input type="file" multiple class="sr" data-change="upload"></label>
+  <div class="alert info" style="margin:var(--s4) 0">${ic("lock")}<div class="grow"><b>Chỉ đọc với agent</b> ${cn("CN-10")}<p>Agent không ghi được vào đây và vào thư mục gắn ngoài. Liên kết trỏ ra ngoài bị từ chối. Mật khẩu, khóa trong file được che khi hiện ở log.</p></div></div>
+  ${c.rejected.length ? `<div class="alert warn" style="margin-bottom:var(--s4)">${ic("alert")}<div class="grow"><b>${c.rejected.length} mục bị từ chối</b>${c.rejected.map(x => `<p><code>${esc(x.name)}</code>: ${esc(x.why)}</p>`).join("")}</div></div>` : ""}
+  ${c.inputs.length ? `<div class="tbl-wrap"><table><thead><tr><th scope="col">Tên</th><th scope="col">Nguồn</th><th scope="col">Dung lượng</th><th scope="col">Thêm lúc</th><th scope="col">Quyền của agent</th><th scope="col"><span class="sr">Hành động</span></th></tr></thead><tbody>
+    ${c.inputs.map((x, i) => `<tr><td><div class="cell-name"><span class="file-ic">${ic(x.kind === "folder" ? "folder" : "file")}</span><b>${esc(x.name)}</b></div></td><td>${esc(x.src)}</td><td class="num">${esc(x.size)}</td><td class="num">${esc(x.at)}</td><td><span class="badge t-muted">${ic("lock")}Chỉ đọc</span></td>
+      <td><div class="btn-row"><button class="btn sm" data-act="view-input" data-i="${i}">${ic("eye")}Xem</button><button class="btn sm danger" data-act="rm-input" data-i="${i}" aria-label="Gỡ ${esc(x.name)}">${ic("trash")}Gỡ</button></div></td></tr>`).join("")}
+  </tbody></table></div>` : `<div class="card empty">${ic("upload")}<h3>Chưa có tài liệu đầu vào</h3><p>Không bắt buộc. Có tài liệu thì đội phân tích sát hơn.</p></div>`}`;
+}
+
+/* ---------- Team ---------- */
+function viewTeam(r) {
+  const tabs = [["persona", "Persona", "users"], ["quy-trinh", "Quy trình mặc định", "activity"], ["mau-doi", "Mẫu đội", "copy"]];
+  const head = `<div class="page-head"><div><h1>Đội và persona ${cn("CN-47")}</h1><p>Đội Tư vấn mặc định có 4 agent, mỗi người một persona riêng. Sửa ở đây áp dụng từ lượt chạy sau.</p></div></div>
+  <div class="tabs" role="tablist">${tabs.map(([t, l, i]) => `<a class="tab" role="tab" href="#/doi${t === "persona" ? "" : "/" + t}" aria-selected="${r.tab === t}">${ic(i)}${l}</a>`).join("")}</div>`;
+  if (r.tab === "quy-trinh") return head + viewWF();
+  if (r.tab === "mau-doi") return head + viewTpl();
+  const a = AG(S.agentSel);
+  const hist = S.personaHist[a.id];
+  return head + `<div class="team-layout">
+    <div>${AGENTS.map(x => `<button class="agent-btn" data-act="sel-agent" data-id="${x.id}" aria-current="${x.id === a.id}"><span class="avatar ${x.av}" aria-hidden="true">${x.short}</span><span><b>${x.name}</b><small>persona v${x.ver} · engine ${x.engine}</small></span></button>`).join("")}</div>
+    <div class="grid">
+      <form class="card" data-form="persona" novalidate>
+        <div class="card-h"><h2><span class="avatar ${a.av}" aria-hidden="true">${a.short}</span>${a.name} ${cn("CN-48")}</h2><span class="badge t-muted">Phiên bản ${a.ver}</span></div>
+        <div class="grid g2">
+          <div class="field"><label for="p-name">Tên hiển thị <span class="req" aria-hidden="true">*</span></label><input class="input" id="p-name" name="name" value="${esc(a.name)}" required aria-describedby="e-name"><span id="e-name" class="err-msg" hidden></span></div>
+          <div class="field"><label for="p-engine">Engine ${cn("CN-54")}</label><select class="select" id="p-engine" name="engine">${ENGINES.map(e => `<option value="${e.id}" ${e.id === a.engine ? "selected" : ""}>${e.id}${e.id === "fast_echo" ? " (chỉ để thử)" : ""}</option>`).join("")}</select><span class="hint">Ví dụ: Người tiếp nhận dùng engine nhanh để trò chuyện mượt.</span></div>
+        </div>
+        <div class="field"><label for="p-role">Vai trò</label><input class="input" id="p-role" name="role" value="${esc(a.role)}"></div>
+        <div class="grid g2"><div class="field"><label for="p-voice">Giọng</label><input class="input" id="p-voice" name="voice" value="${esc(a.voice)}"></div>
+          <div class="field"><label for="p-goal">Mục tiêu</label><input class="input" id="p-goal" name="goal" value="${esc(a.goal)}"></div></div>
+        <div class="field"><label for="p-guide">Chỉ dẫn <span class="req" aria-hidden="true">*</span></label><textarea class="textarea" id="p-guide" name="guide" required aria-describedby="h-guide e-guide">${esc(a.guide)}</textarea><span id="h-guide" class="hint">Quy tắc agent luôn theo. Chỉ ảnh hưởng agent này.</span><span id="e-guide" class="err-msg" hidden></span></div>
+        <div class="btn-row"><button class="btn primary" type="submit">${ic("check")}Lưu thành v${a.ver + 1}</button><button class="btn" type="button" data-act="reset-persona">${ic("rotate")}Về bản mặc định</button></div>
+      </form>
+      <section class="card"><div class="card-h"><h2>${ic("history")}Phiên bản persona ${cn("CN-49")}</h2><span class="hint">Mỗi lượt chạy ghi lại phiên bản đã dùng</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th scope="col">Bản</th><th scope="col">Lúc</th><th scope="col">Thay đổi</th><th scope="col"><span class="sr">Hành động</span></th></tr></thead><tbody>
+        ${[...hist].reverse().map(h => `<tr><td class="num"><b>v${h.v}</b>${h.v === a.ver ? ' <span class="badge t-run">Đang dùng</span>' : ""}</td><td>${esc(h.at)}</td><td>${esc(h.why)}</td><td>${h.v !== a.ver ? `<button class="btn sm" data-act="restore-persona" data-v="${h.v}">Khôi phục</button>` : ""}</td></tr>`).join("")}
+        </tbody></table></div></section>
+    </div></div>`;
+}
+function viewWF() {
+  return `<div class="grid" style="grid-template-columns:minmax(0,1fr) 320px;align-items:start" id="wf-grid">
+  <section><div class="card-h"><h2>Các bước ${cn("CN-19", "CN-20")}</h2><span class="hint">Dùng nút lên, xuống để đổi thứ tự</span></div>
+    ${S.wf.map((w, i) => `<div class="wf-step"><span class="wf-num num">${i + 1}</span>
+      <div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${w.star ? '<span class="star" aria-hidden="true">★ </span>' : ""}${esc(w.name)}</b>${w.kind === "gate" ? `<span class="badge t-wait">${ic("users")}Bạn</span>` : `<span class="badge t-muted">${ic("bot")}${AG(w.agent)?.name || "Chọn agent"}</span>`}</div>
+        ${w.kind !== "gate" ? `<div class="wf-fields">
+          <div class="field"><label for="wa-${i}">Agent</label><select class="select" id="wa-${i}" data-change="wf-agent" data-i="${i}">${AGENTS.map(a => `<option value="${a.id}" ${a.id === w.agent ? "selected" : ""}>${a.name}</option>`).join("")}</select></div>
+          <div class="field"><label for="wo-${i}">Mẫu tài liệu đầu ra</label><select class="select" id="wo-${i}" data-change="wf-out" data-i="${i}">${Object.keys(TPL).filter(k => k !== "bao-cao").map(k => `<option value="${k}" ${k === w.out ? "selected" : ""}>${{ "yeu-cau": "Bản tóm tắt yêu cầu", "phan-tich": "Phân tích nghiệp vụ", "chien-luoc": "Phương án chiến lược" }[k]}</option>`).join("")}</select></div>
+          ${w.kind === "work" ? `<div class="field"><label for="wf-${i}">Số lần tự sửa tối đa</label><input class="input" type="number" min="0" max="5" id="wf-${i}" value="${w.maxFix}" data-change="wf-fix" data-i="${i}"></div>` : ""}
+        </div>
+        <div class="sec-chips" aria-label="Mục bắt buộc">${(TPL[w.out] || []).map(s => `<span>${s}</span>`).join("")}</div>` : `<p class="hint" style="margin:6px 0 0">Điểm dừng: quy trình chờ bạn ở đây.</p>`}
+        <label class="switch-row" style="padding-left:0;margin-top:6px;max-width:320px"><span>Dừng chờ bạn sau bước này</span><input type="checkbox" class="switch" data-change="wf-star" data-i="${i}" ${w.star ? "checked" : ""}></label>
+      </div>
+      <div class="wf-move"><button class="icon-btn" data-act="wf-up" data-i="${i}" aria-label="Đưa bước ${i + 1} lên" ${i === 0 ? "disabled" : ""}>${ic("up")}</button><button class="icon-btn" data-act="wf-down" data-i="${i}" aria-label="Đưa bước ${i + 1} xuống" ${i === S.wf.length - 1 ? "disabled" : ""}>${ic("down")}</button><button class="icon-btn" data-act="wf-rm" data-i="${i}" aria-label="Xóa bước ${i + 1}" ${S.wf.length === 1 ? "disabled" : ""}>${ic("trash")}</button></div>
+    </div>`).join("")}
+    <button class="btn" data-act="wf-add">${ic("plus")}Thêm bước</button>
+  </section>
+  <aside class="grid">
+    <div class="card tight"><h2 style="margin-bottom:8px">Áp dụng cho ${cn("CN-21")}</h2>
+      <label class="switch-row" style="padding-left:0"><span>Chỉ hồ sơ đang mở</span><input type="radio" name="scope" checked></label>
+      <label class="switch-row" style="padding-left:0"><span>Mẫu cho hồ sơ mới</span><input type="radio" name="scope"></label>
+      <p class="hint">Sửa quy trình trong một hồ sơ không ảnh hưởng hồ sơ khác.</p>
+      <div class="btn-row"><button class="btn primary sm" data-act="wf-save">${ic("check")}Lưu</button><button class="btn sm" data-act="wf-save-tpl">Lưu thành mẫu mới</button></div></div>
+    <div class="alert info">${ic("help")}<div class="grow"><b>Một bước cũng được</b><p>Quy trình chỉ có “Trao đổi” rồi dừng vẫn chạy bằng cùng cơ chế.</p></div></div>
+  </aside></div>`;
+}
+function viewTpl() {
+  return `<div class="grid g2">
+    <section class="card"><div class="card-h"><h2>${ic("users")}Đội Tư vấn ${cn("CN-50")}</h2><span class="badge t-ok">${ic("check")}Mặc định</span></div>
+      <p class="muted">4 agent, quy trình 5 bước. Dùng cho mọi hồ sơ mới. Sửa mẫu không đổi những hồ sơ đã có.</p>
+      <ul>${AGENTS.map(a => `<li>${a.name}</li>`).join("")}</ul>
+      <div class="btn-row"><a class="btn sm" href="#/doi">Sửa persona</a><a class="btn sm" href="#/doi/quy-trinh">Sửa quy trình</a></div></section>
+    <section class="card" style="border-style:dashed"><div class="card-h"><h2>${ic("clock")}Đội Software và ngành khác</h2><span class="tag-later">Sau bản đầu</span></div>
+      <p class="muted">Developer, Reviewer code; Audio, Video, Marketing, Social. Chưa làm ở bản đầu.</p><a class="btn sm" href="#/sau/doi-khac">Xem kế hoạch</a></section>
+  </div>`;
+}
+
+/* ---------- Settings, map, later, login ---------- */
+function viewSettings() {
+  return `<div class="page-head"><div><h1>Cài đặt hệ thống</h1><p>Chỉ bạn dùng, chạy trên máy bạn. Studio gọi Tuzygent qua chương trình <code>agent-ctl</code>.</p></div></div>
+  <div class="grid g2" style="align-items:start">
+    <form class="card" data-form="settings"><div class="card-h"><h2>${ic("terminal")}agent-ctl ${cn("CN-53")}</h2></div>
+      <div class="field"><label for="s-bin">Đường dẫn chương trình</label><input class="input mono" id="s-bin" value="tuzygent/target/release/agent-ctl" spellcheck="false"></div>
+      <div class="grid g2"><div class="field"><label for="s-sb">Sandbox</label><select class="select" id="s-sb"><option>bubblewrap</option><option>Không dùng</option></select></div>
+        <div class="field"><label for="s-to">Giới hạn mỗi lượt (giây)</label><input class="input num" id="s-to" type="number" value="600" min="30"></div></div>
+      <div class="btn-row"><button class="btn primary" type="submit">${ic("check")}Lưu</button><button class="btn" type="button" data-act="check-engines">${ic("activity")}Kiểm tra engine</button></div>
+      <div id="eng-res" style="margin-top:var(--s4)" aria-live="polite"></div>
+      <div class="demo-note" style="margin-top:var(--s3)">Các engine hiển thị lấy từ lệnh <code>agent-ctl engines</code> trên máy này: claude, antigravity, fast_echo. Trạng thái trong demo là mô phỏng.</div>
+    </form>
+    <div class="grid">
+      <section class="card"><div class="card-h"><h2>${ic("key")}Đăng nhập ${cn("CN-52")}</h2></div>
+        <dl class="kv"><dt>Người dùng</dt><dd>Một người (bạn)</dd><dt>Nghe ở</dt><dd><code>127.0.0.1</code>, không mở ra mạng</dd><dt>Chặn trang web lạ</dt><dd>Kiểm tra Origin và Host</dd></dl>
+        <div class="btn-row" style="margin-top:var(--s3)"><button class="btn sm" data-act="change-pw">Đổi mật khẩu</button><a class="btn sm" href="#/dang-nhap">Xem màn đăng nhập</a></div></section>
+      <section class="card"><div class="card-h"><h2>${ic("shield")}Bảo vệ dữ liệu ${cn("CN-56")}</h2></div>
+        <ul style="margin:0;padding-left:1.2rem"><li>Che mật khẩu, khóa trong log và tài liệu hiển thị (luôn bật).</li><li>Dữ liệu và cấu hình của Studio nằm ngoài thư mục agent đọc được.</li><li>Agent không gửi, đăng, xóa hay thanh toán gì; chỉ làm ra tài liệu.</li></ul></section>
+      <section class="card"><div class="card-h"><h2>${ic("bell")}Báo việc chờ bạn ${cn("CN-55")}</h2></div>
+        <label class="switch-row" style="padding-left:0"><span>Hiện số việc chờ trên tiêu đề tab</span><input type="checkbox" class="switch" checked></label>
+        <label class="switch-row" style="padding-left:0"><span>Thông báo Telegram</span><span class="tag-later">Sau</span></label></section>
+    </div></div>`;
+}
+function viewMap(r) {
+  const hl = r.q.get("cn");
+  const total = FN.length, later = FN.filter(f => f[4] === "Sau").length;
+  setTimeout(() => { if (hl) { const el = document.getElementById("fn-" + hl); el && el.scrollIntoView({ block: "center" }); } }, 30);
+  return `<div class="page-head"><div><h1>Bản đồ chức năng</h1><p>${total} chức năng trong FUNCTIONS.md: ${total - later} làm ở bản đầu, ${later} để sau. Mỗi dòng dẫn tới màn hình có chức năng đó. Bật “Hiện mã chức năng” ở thanh bên để thấy mã ngay trên giao diện.</p></div></div>
+  ${MODS.map(([m, name]) => { const rows = FN.filter(f => f[1] === m); return `<section class="map-mod"><h2><span class="badge t-run">${m}</span>${name}<span class="muted" style="font-weight:500;font-size:.9rem">${rows.length} chức năng</span></h2>
+    <div class="tbl-wrap"><table><thead><tr><th scope="col" style="width:90px">Mã</th><th scope="col">Chức năng</th><th scope="col" style="width:120px">Ưu tiên</th><th scope="col" style="width:220px">Màn hình</th></tr></thead><tbody>
+    ${rows.map(([id, , n, scr, pri]) => { const [href, lbl] = scr.startsWith("later:") ? [`#/sau/${scr.slice(6)}`, "Trang giữ chỗ"] : SCREEN[scr]; return `<tr id="fn-${id}" ${hl === id ? 'style="background:var(--primary-soft)"' : ""}><td class="mono">${id}</td><td>${n}</td><td>${pri === "Sau" ? '<span class="tag-later">Sau</span>' : '<span class="badge t-ok">Bản đầu</span>'}</td><td><a href="${href}">${lbl}</a></td></tr>`; }).join("")}
+    </tbody></table></div></section>`; }).join("")}`;
+}
+function viewLater(r) {
+  const l = LATER.find(x => x.slug === r.slug) || LATER[0];
+  return `<div class="ph"><div class="page-head"><div><span class="tag-later">Sau bản đầu</span><h1 style="margin-top:8px">${l.name} ${l.cn ? cn(l.cn) : ""}</h1></div></div>
+    <div class="card"><div class="empty" style="padding:var(--s5) 0">${ic("clock")}<h3>Trang giữ chỗ</h3><p>Chức năng này có trong kế hoạch nhưng chưa làm ở bản đầu.</p></div>
+      <dl class="kv"><dt>Sẽ làm gì</dt><dd>${l.what}</dd><dt>Vì sao để sau</dt><dd>${l.why}</dd><dt>Nguồn</dt><dd>BUSINESS.md mục 8, PLAN.md mục “Sau bản đầu”</dd></dl></div></div>`;
+}
+function viewLogin() {
+  return `<main class="login-wrap" id="main"><form class="card login" data-form="login" novalidate>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:var(--s5)"><span class="brand-mark" aria-hidden="true">AW</span><div><h1 style="font-size:1.25rem">AgentWorkspace</h1><span class="hint">Văn phòng tư vấn AI của bạn</span></div></div>
+    <div class="field"><label for="pw">Mật khẩu ${cn("CN-52")}</label><div class="pw"><input class="input" id="pw" name="pw" type="password" autocomplete="current-password" required aria-describedby="pw-err"><button type="button" class="icon-btn" data-act="toggle-pw" aria-label="Hiện mật khẩu" aria-pressed="false">${ic("eye")}</button></div><span id="pw-err" class="err-msg" hidden></span></div>
+    <button class="btn primary" type="submit" style="width:100%">Vào</button>
+    <p class="hint" style="margin:var(--s4) 0 0">Chỉ một người dùng. Chạy trên máy này tại 127.0.0.1. Demo: nhập gì cũng vào.</p>
+  </form></main>`;
+}
+
+/* ---------- Mini markdown, diff, trace ---------- */
+function inl(s) {
+  return esc(s).replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>").replace(/\(chưa kiểm chứng\)/g, '<mark class="unv">chưa kiểm chứng</mark>').replace(/\bYC-(\d+)\b/g, '<a class="yc" href="#" data-act="trace" data-yc="YC-$1">YC-$1</a>');
+}
+function md(src) {
+  let out = "", para = [], list = null, table = null, h = 0;
+  const fP = () => { if (para.length) { out += `<p>${inl(para.join(" "))}</p>`; para = []; } };
+  const fL = () => { if (list) { out += `<${list.t}>${list.items.map(i => `<li>${inl(i)}</li>`).join("")}</${list.t}>`; list = null; } };
+  const fT = () => { if (table) { const [hd, ...rows] = table; out += `<div class="tbl-wrap"><table><thead><tr>${hd.map(x => `<th scope="col">${inl(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${inl(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`; table = null; } };
+  const fAll = () => { fP(); fL(); fT(); };
+  for (const raw of src.split("\n")) {
+    const l = raw.trimEnd(); let m;
+    if (!l.trim()) { fAll(); continue; }
+    if (l.startsWith("# ")) { fAll(); continue; }
+    if (l.startsWith("## ")) { fAll(); out += `<h2 id="sec-${h++}">${inl(l.slice(3))}</h2>`; continue; }
+    if (l.startsWith("|")) { fP(); fL(); const cells = l.slice(1, -1).split("|").map(x => x.trim()); if (cells.every(x => /^-+$/.test(x))) continue; (table = table || []).push(cells); continue; }
+    if ((m = l.match(/^- (.*)/))) { fP(); fT(); if (!list || list.t !== "ul") { fL(); list = { t: "ul", items: [] }; } list.items.push(m[1]); continue; }
+    if ((m = l.match(/^\d+\. (.*)/))) { fP(); fT(); if (!list || list.t !== "ol") { fL(); list = { t: "ol", items: [] }; } list.items.push(m[1]); continue; }
+    fL(); fT(); para.push(l);
+  }
+  fAll(); return out;
+}
+function diffLines(a, b) {
+  const A = a.split("\n"), B = b.split("\n"), n = A.length, m = B.length;
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const out = []; let i = 0, j = 0;
+  while (i < n && j < m) { if (A[i] === B[j]) { out.push(["=", A[i]]); i++; j++; } else if (dp[i + 1][j] >= dp[i][j + 1]) out.push(["-", A[i++]]); else out.push(["+", B[j++]]); }
+  while (i < n) out.push(["-", A[i++]]); while (j < m) out.push(["+", B[j++]]);
+  return out;
+}
+function traceOf(src) {
+  const map = {}; let sec = "";
+  for (const l of src.split("\n")) {
+    if (l.startsWith("## ")) { sec = l.slice(3); continue; }
+    if (/^Truy vết/i.test(sec)) continue;
+    for (const m of l.matchAll(/YC-\d+/g)) (map[m[0]] = map[m[0]] || new Set()).add(sec);
+  }
+  return map;
+}
+function autoCheck(key, src, items) {
+  const heads = [...src.matchAll(/^## (.*)$/gm)].map(m => m[1]);
+  const secs = (TPL[key] || []).map(s => [s, heads.some(h => h.startsWith(s))]);
+  const tr = traceOf(src), yc = items.map(([id]) => [id, !!tr[id]]);
+  return { secs, yc, ok: secs.every(x => x[1]) && yc.every(x => x[1]) };
+}
+
+/* ---------- Engine mô phỏng (lượt chạy thuộc về máy chủ) ---------- */
+function startStep(c, k, why) {
+  const s = c.steps[k];
+  Object.assign(s, { state: "running", li: 0, stopping: false, why: why || s.why, note: why || "Lượt mới" });
+  c.log = [];
+}
+function addRun(c, k, tone, res, dur) {
+  const a = AG(WF[k].agent); S.seq++;
+  c.runs.unshift([`L-${S.seq}`, a.name, c.steps[k].why || "Chạy", a.ver, a.engine, tone, res, dur]);
+}
+function tick() {
+  let changed = false;
+  for (const c of S.cases) {
+    c.steps.forEach((s, k) => {
+      if (s.state === "running" && !s.stopping) {
+        const scr = LOG_SCRIPT(c, k);
+        if (s.li < scr.length) { const line = [...scr[s.li++], new Date().toTimeString().slice(0, 8)]; c.log.push(line); appendLog(c, line); }
+        else { s.state = "in_review"; s.rt = 3; s.note = "Reviewer đang chấm"; addRun(c, k, "ok", "Thành công", (k === 3 ? 41 : 37) + " giây"); changed = true; }
+      } else if (s.state === "in_review" && --s.rt <= 0) {
+        s.state = "passed"; s.review = { auto: "ok", rv: "pass", round: (s.review?.round || 0) + 1 }; s.note = "Reviewer: Đạt";
+        const line = ["ok", `Reviewer chấm ${WF[k].name}: Đạt`]; c.log.push(line); appendLog(c, line);
+        if (c.docs && WF[k].doc) {
+          const d = c.docs[WF[k].doc], last = d.versions.at(-1);
+          const src = s.reviseReason ? last.src + `\n## Ghi chú sửa theo yêu cầu của bạn\n- ${s.reviseReason}` : last.src;
+          d.versions.push({ v: last.v + 1, at: now(), why: s.reviseReason ? "Sửa theo yêu cầu của bạn" : (s.why || "Chạy lại"), src });
+          c.reports.push({ id: "R" + (c.reports.length + 1), doc: WF[k].doc, ver: last.v + 1, at: now(), result: "pass", round: c.reports.filter(x => x.doc === WF[k].doc).length + 1, crit: REPORTS[2].crit.map(x => [...x]), missing: [], fixes: [] });
+          delete c.dec[WF[k].doc]; s.reviseReason = null;
+        }
+        addRun(c, k, "ok", "Thành công · kết luận Đạt", "21 giây");
+        const nxt = c.steps.findIndex((x, j) => j > k && WF[j].kind === "work" && ["waiting", "stale"].includes(x.state));
+        if (nxt > 0) startStep(c, nxt, "Chạy tiếp theo quy trình");
+        else if (c.steps[4].state !== "accepted") c.steps[4].state = "needs_user";
+        c.updated = "vừa xong"; changed = true;
+        if (c.id === R().caseId || R().page === "list") toast(`${c.name}: ${WF[k].name} xong, Reviewer chấm Đạt`);
+      }
+    });
+  }
+  if (changed) softRefresh();
+}
+function appendLog(c, line) {
+  const r = R(); if (r.caseId !== c.id || r.page !== "tien-trinh") return;
+  const el = $("#log"); if (!el) return;
+  const atBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+  el.insertAdjacentHTML("beforeend", "\n" + logLine(line));
+  if (atBottom) el.scrollTop = el.scrollHeight;
+}
+function softRefresh() {
+  const r = R();
+  const busy = dlg.open || (document.activeElement && ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName));
+  if (busy || ["tro-chuyen", "doi", "cai-dat", "dau-vao"].includes(r.page)) { updateBadges(); return; }
+  render(true);
+}
+function updateBadges() {
+  const wc = waitingCount();
+  document.title = (wc ? `(${wc}) ` : "") + "AgentWorkspace · Demo";
+  const b = document.querySelector(".top .num b"); if (b) b.textContent = wc;
+}
+
+/* ---------- Render ---------- */
+let lastPage = "";
+function render(keepScroll) {
+  document.documentElement.dataset.theme = S.theme;
+  const y = window.scrollY, logEl = $("#log"), logTop = logEl ? logEl.scrollTop : null;
+  renderShell();
+  const r = R(); const main = $("#main"); if (!main) return;
+  const c = r.caseId ? getCase(r.caseId) : null;
+  if (r.caseId && !c) { main.innerHTML = `<div class="card empty">${ic("folder")}<h3>Không tìm thấy hồ sơ</h3><p>Có thể hồ sơ đã bị xóa.</p><a class="btn" href="#/ho-so">Về danh sách</a></div>`; return; }
+  const v = { list: () => viewList(r), "tong-quan": () => viewOverview(c), "tro-chuyen": () => viewChat(c), "tien-trinh": () => viewProgress(c), "tai-lieu": () => viewDocs(c, r), "dau-vao": () => viewInputs(c), doi: () => viewTeam(r), "cai-dat": viewSettings, "ban-do": () => viewMap(r), sau: () => viewLater(r) }[r.page];
+  main.innerHTML = `<div class="view">${v ? v() : `<div class="card empty"><h3>Không có trang này</h3><a class="btn" href="#/ho-so">Về Hồ sơ tư vấn</a></div>`}</div>`;
+  if (keepScroll) { main.firstElementChild.classList.remove("view"); window.scrollTo(0, y); const nl = $("#log"); if (nl && logTop != null) nl.scrollTop = logTop; }
+  else { const nl = $("#log"); if (nl) nl.scrollTop = nl.scrollHeight; }
+  const cs = $("#chat-scroll"); if (cs) cs.scrollTop = cs.scrollHeight;
+  const pg = $("#prog-grid"); if (pg && innerWidth < 1000) pg.style.gridTemplateColumns = "1fr";
+  const wg = $("#wf-grid"); if (wg && innerWidth < 1000) wg.style.gridTemplateColumns = "1fr";
+  const key = location.hash.split("?")[0];
+  if (!keepScroll && key !== lastPage) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+  lastPage = key;
+}
+
+/* ---------- Modal, toast ---------- */
+const dlg = $("#dlg");
+function openModal({ title, body, ok = "Đồng ý", okClass = "primary", cancel = "Hủy", onSubmit, wide }) {
+  dlg.className = wide ? "wide" : "";
+  dlg.innerHTML = `<form class="modal" novalidate><header class="modal-h"><h2 id="mtitle">${title}</h2><button type="button" class="icon-btn" data-act="close-modal" aria-label="Đóng">${ic("x")}</button></header>
+    <div class="modal-b">${body}</div><footer class="modal-f">${cancel ? `<button type="button" class="btn" data-act="close-modal">${cancel}</button>` : ""}${ok ? `<button type="submit" class="btn ${okClass}">${ok}</button>` : ""}</footer></form>`;
+  dlg.setAttribute("aria-labelledby", "mtitle");
+  S.modalSubmit = onSubmit; S.lastFocus = document.activeElement;
+  dlg.showModal();
+  const f = dlg.querySelector("[autofocus]") || dlg.querySelector(".modal-b input, .modal-b textarea, .modal-b select") || dlg.querySelector(".modal-f .btn:last-child");
+  f && f.focus();
+}
+function closeModal() { if (dlg.open) dlg.close(); }
+dlg.addEventListener("close", () => { S.lastFocus && S.lastFocus.focus && document.contains(S.lastFocus) && S.lastFocus.focus(); });
+dlg.addEventListener("submit", e => {
+  e.preventDefault();
+  const res = S.modalSubmit ? S.modalSubmit(new FormData(e.target), e.target) : true;
+  if (res !== false) closeModal();
+});
+dlg.addEventListener("click", e => { if (e.target === dlg) closeModal(); });
+function fieldError(form, name, msg) {
+  const el = form.querySelector(`[name="${name}"]`), err = form.querySelector(`#e-${name}`);
+  if (el) el.setAttribute("aria-invalid", msg ? "true" : "false");
+  if (err) { err.hidden = !msg; err.innerHTML = msg ? ic("alert", "i-sm") + msg : ""; }
+  if (msg && el) el.focus();
+  return !msg;
+}
+function toast(msg, undo) {
+  const t = document.createElement("div"); t.className = "toast";
+  t.innerHTML = `${ic("check")}<span>${msg}</span>${undo ? '<button type="button" class="btn sm">Hoàn tác</button>' : ""}`;
+  if (undo) t.querySelector("button").onclick = () => { undo(); t.remove(); };
+  $("#toasts").append(t); setTimeout(() => t.remove(), undo ? 7000 : 4000);
+}
+function download(name, text) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/* ---------- Hành động ---------- */
+function curCase() { return getCase(R().caseId); }
+const ACT = {
+  "toggle-cn": el => { document.body.classList.toggle("show-cn", el.checked); },
+  "toggle-theme": el => { S.theme = el.checked ? "dark" : "light"; document.documentElement.dataset.theme = S.theme; },
+  "open-nav": () => { document.body.classList.add("nav-open"); $("#side a")?.focus(); },
+  "close-nav": () => document.body.classList.remove("nav-open"),
+  "close-modal": () => closeModal(),
+  "case-filter": el => { S.caseFilter = el.dataset.v; if (location.hash.includes("loc=")) location.hash = "#/ho-so"; else render(); },
+  "new-case": () => openModal({ title: "Tạo hồ sơ tư vấn", ok: "Tạo và bắt đầu trò chuyện",
+    body: `<div class="field"><label for="nc-name">Tên hồ sơ <span class="req" aria-hidden="true">*</span></label><input class="input" id="nc-name" name="name" required autofocus aria-describedby="e-name" placeholder="Ví dụ: Mở tiệm bánh mì ở Huế"><span id="e-name" class="err-msg" hidden></span></div>
+      <div class="field"><label for="nc-desc">Mô tả ngắn</label><textarea class="textarea" id="nc-desc" name="desc" style="min-height:72px" placeholder="Một hai câu về việc bạn cần tư vấn"></textarea><span class="hint">Không bắt buộc. Người tiếp nhận sẽ hỏi thêm.</span></div>
+      <dl class="kv"><dt>Đội</dt><dd>Tư vấn (4 agent)</dd><dt>Quy trình</dt><dd>Mặc định, 5 bước</dd></dl>`,
+    onSubmit: (fd, f) => {
+      const name = (fd.get("name") || "").trim();
+      if (!fieldError(f, "name", name ? "" : "Nhập tên hồ sơ để phân biệt với hồ sơ khác.")) return false;
+      const id = "hs-" + (S.cases.length + 1 + Math.floor(Math.random() * 900));
+      const c = mkCase(id, name, (fd.get("desc") || "").trim() || "Chưa có mô tả.", "talking", "vừa xong");
+      c.msgs = [{ from: "tn", t: now(), text: "Chào bạn, mình là Người tiếp nhận. Bạn kể ngắn gọn việc cần tư vấn nhé. Có tài liệu gì thì cứ đính kèm." }];
+      S.cases.unshift(c); location.hash = `#/ho-so/${id}/tro-chuyen`; toast("Đã tạo hồ sơ “" + esc(name) + "”");
+    } }),
+  "rename-case": el => { const c = getCase(el.dataset.id); openModal({ title: "Đổi tên hồ sơ", ok: "Lưu", body: `<div class="field"><label for="rn">Tên hồ sơ</label><input class="input" id="rn" name="name" value="${esc(c.name)}" aria-describedby="e-name"><span id="e-name" class="err-msg" hidden></span></div>`, onSubmit: (fd, f) => { const n = fd.get("name").trim(); if (!fieldError(f, "name", n ? "" : "Tên không được để trống.")) return false; c.name = n; render(); toast("Đã đổi tên"); } }); },
+  "archive-case": el => { const c = getCase(el.dataset.id); c.archived = !c.archived; render(); toast(c.archived ? "Đã lưu trữ hồ sơ" : "Đã bỏ lưu trữ", () => { c.archived = !c.archived; render(); }); },
+  "delete-case": el => {
+    if (el.getAttribute("aria-disabled") === "true") { toast("Đang có lượt chạy. Dừng trước rồi mới xóa được."); return; }
+    const c = getCase(el.dataset.id);
+    openModal({ title: "Xóa hẳn hồ sơ?", ok: "Xóa hẳn", okClass: "danger-solid", body: `<p>Hồ sơ <b>${esc(c.name)}</b>, hội thoại, tài liệu và thư mục làm việc sẽ bị xóa, không lấy lại được.</p><p class="muted">Muốn ẩn đi mà vẫn giữ, hãy dùng Lưu trữ.</p>`, onSubmit: () => { S.cases = S.cases.filter(x => x !== c); location.hash = "#/ho-so"; toast("Đã xóa hồ sơ"); } });
+  },
+  "chat-show": el => { S.chatShow = el.dataset.v; render(); },
+  "answer-q": el => { S.chatShow = "chat"; render(); const t = $("#msg"); t.value = `Trả lời câu "${el.dataset.q}": `; t.focus(); },
+  "rm-att": el => { S.attach.splice(+el.dataset.i, 1); render(); },
+  "edit-req": () => { S.editReq = curCase().id; render(); },
+  "cancel-edit-req": () => { S.editReq = null; render(); },
+  "cmp-req": () => {
+    const c = curCase(), vs = c.req; const a = vs.at(-2), b = vs.at(-1);
+    const rows = [];
+    const ids = [...new Set([...a.items.map(x => x[0]), ...b.items.map(x => x[0])])];
+    ids.forEach(id => { const x = a.items.find(i => i[0] === id), y = b.items.find(i => i[0] === id);
+      if (!x) rows.push(["Thêm", "ok", id, "", y[1]]); else if (!y) rows.push(["Bỏ", "err", id, x[1], ""]); else if (x[1] !== y[1]) rows.push(["Sửa", "warn", id, x[1], y[1]]); });
+    openModal({ title: `So sánh bản yêu cầu v${a.v} và v${b.v}`, wide: true, ok: "", cancel: "Đóng",
+      body: rows.length ? `<div class="tbl-wrap"><table><thead><tr><th scope="col">Thay đổi</th><th scope="col">Mã</th><th scope="col">v${a.v}</th><th scope="col">v${b.v}</th></tr></thead><tbody>${rows.map(([l, t, id, o, n]) => `<tr><td><span class="badge t-${t}">${l}</span></td><td><span class="yc">${id}</span></td><td>${esc(o) || "—"}</td><td>${esc(n) || "—"}</td></tr>`).join("")}</tbody></table></div><p class="hint">Mã YC giữ nguyên qua các phiên bản. ${cn("CN-18")}</p>` : `<p>Danh sách yêu cầu không đổi; chỉ bối cảnh hoặc câu hỏi mở khác nhau.</p>` });
+  },
+  "confirm-req": () => {
+    const c = curCase(), lr = latestReq(c), cr = confirmedReq(c);
+    const affected = cr ? [2, 3].filter(k => ["passed", "needs_user"].includes(c.steps[k].state)).map(k => WF[k].name) : [];
+    openModal({ title: `Xác nhận bản yêu cầu v${lr.v}?`, ok: "Xác nhận",
+      body: `<p>Bản này sẽ là đầu vào cho các bước phân tích. ${cn("CN-16")}</p>${affected.length ? `<div class="alert warn">${ic("alert")}<div class="grow"><b>${affected.length} tài liệu sẽ chuyển sang Cần làm lại</b><p>${affected.join(", ")}. Kết quả duyệt và quyết định cũ hết hiệu lực. ${cn("CN-17", "CN-46")}</p></div></div>` : ""}`,
+      onSubmit: () => {
+        c.req.forEach(r => r.confirmed = false); lr.confirmed = true;
+        c.steps[1].state = "accepted"; c.steps[1].note = `Bản yêu cầu v${lr.v} · ${now()}`; c.steps[0].state = "passed";
+        if (cr) [2, 3].forEach(k => { if (["passed", "needs_user"].includes(c.steps[k].state)) { c.steps[k].state = "stale"; c.steps[k].note = `Làm theo v${cr.v}, yêu cầu nay là v${lr.v}`; if (c.steps[k].review) c.steps[k].review.void = true; } });
+        if (cr) { c.steps[4].state = "waiting"; c.dec = {}; }
+        c.msgs.push({ sys: true, t: now(), text: `Bạn đã xác nhận bản yêu cầu v${lr.v}` });
+        render(); toast(`Đã xác nhận v${lr.v}` + (affected.length ? ". Vào Tiến trình để chạy lại." : ". Vào Tiến trình để bắt đầu."));
+      } });
+  },
+  "start-wf": () => { const c = curCase(); startStep(c, 2, "Bản đầu"); render(); toast("Đã bắt đầu quy trình. Đóng tab cũng không làm dừng."); },
+  stop: el => { const c = curCase(), k = +el.dataset.k, s = c.steps[k]; s.stopping = true; render(true);
+    setTimeout(() => { s.stopping = false; s.state = "cancelled"; s.note = "Bạn dừng lúc " + now(); const l = ["warn", "Đã dừng. Mọi tiến trình con đã thoát (0 còn chạy)."]; c.log.push(l); addRun(c, k, "muted", "Đã hủy", "—"); softRefresh(); toast("Đã dừng. Mọi tiến trình con đã thoát."); }, 1500); },
+  resume: el => { const c = curCase(), k = +el.dataset.k, s = c.steps[k]; const li = s.li; startStep(c, k, "Chạy tiếp"); s.li = li; c.log = LOG_SCRIPT(c, k).slice(0, li); c.log.push(["ok", "Chạy tiếp từ chỗ đã dừng"]); render(true); },
+  rerun: el => { const c = curCase(), k = +el.dataset.k; for (let j = k + 1; j < 4; j++) if (WF[j].kind === "work") { c.steps[j].state = "waiting"; c.steps[j].note = ""; } c.steps[4].state = "waiting"; delete c.dec[WF[k].doc]; startStep(c, k, c.steps[k].state === "stale" ? "Chạy lại theo yêu cầu mới" : "Chạy lại"); render(true); },
+  rereview: el => { const c = curCase(), k = +el.dataset.k, s = c.steps[k]; s.state = "in_review"; s.rt = 3; s.note = "Reviewer đang chấm lại"; s.review = { ...s.review, rv: null }; render(true); },
+  accept: el => { const c = curCase(), k = el.dataset.doc, d = c.docs[k]; c.dec[k] = { kind: "accepted", v: d.versions.at(-1).v, at: now() };
+    if (["phan-tich", "chien-luoc"].every(x => c.dec[x]?.kind === "accepted")) { c.steps[4].state = "accepted"; c.steps[4].note = "Bạn chấp nhận lúc " + now(); if (c.steps[3].state === "needs_user") c.steps[3].state = "passed"; }
+    else if (c.steps[3].state === "needs_user" && k === "chien-luoc") { c.steps[3].state = "passed"; c.steps[4].state = "needs_user"; }
+    render(true); toast(`Đã chấp nhận ${d.title} v${c.dec[k].v}`); },
+  revise: el => { const c = curCase(), k = el.dataset.doc, d = c.docs[k], idx = k === "phan-tich" ? 2 : 3;
+    openModal({ title: `Yêu cầu sửa ${d.title}`, ok: "Gửi yêu cầu sửa", body: `<div class="field"><label for="why">Cần sửa gì? <span class="req" aria-hidden="true">*</span></label><textarea class="textarea" id="why" name="why" aria-describedby="h-why e-why" placeholder="Ví dụ: thêm một phương án chi phí thấp hơn 0,5 tỷ"></textarea><span id="h-why" class="hint">Lý do được gửi kèm cho ${AG(d.agent).name}. Bản sửa là một phiên bản mới.</span><span id="e-why" class="err-msg" hidden></span></div>`,
+      onSubmit: (fd, f) => { const w = (fd.get("why") || "").trim(); if (!fieldError(f, "why", w.length >= 5 ? "" : "Ghi rõ cần sửa gì (ít nhất vài chữ) để agent sửa đúng ý.")) return false;
+        c.steps[4].state = "waiting"; startStep(c, idx, "Sửa theo yêu cầu của bạn"); c.steps[idx].reviseReason = w; delete c.dec[k];
+        location.hash = `#/ho-so/${c.id}/tien-trinh`; toast("Đã gửi yêu cầu sửa. Theo dõi ở Tiến trình."); } }); },
+  drop: el => { const c = curCase(), k = el.dataset.doc, d = c.docs[k];
+    openModal({ title: `Bỏ ${d.title}?`, ok: "Bỏ tài liệu", okClass: "danger-solid", body: `<p>Tài liệu vẫn được giữ để đọc lại, nhưng được đánh dấu Đã bỏ. Hồ sơ chuyển sang Đã bỏ.</p>`, onSubmit: () => { c.dec[k] = { kind: "dropped", v: d.versions.at(-1).v, at: now() }; c.dropped = true; render(true); toast("Đã bỏ tài liệu", () => { delete c.dec[k]; c.dropped = false; render(true); }); } }); },
+  "undo-dec": el => { const c = curCase(), k = el.dataset.doc; delete c.dec[k]; c.dropped = false; if (c.steps[4].state === "accepted") c.steps[4].state = "needs_user"; render(true); },
+  trace: (el, e) => { e.preventDefault(); const c = curCase(); if (!c) return; S.hlYC = el.dataset.yc; const q = new URLSearchParams(location.hash.split("?")[1] || ""); q.set("tab", "trace"); location.hash = `#/ho-so/${c.id}/tai-lieu?${q}`; setTimeout(() => document.getElementById("tr-" + S.hlYC)?.scrollIntoView({ block: "center" }), 50); },
+  toc: (el, e) => { e.preventDefault(); document.getElementById("sec-" + el.dataset.i)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); },
+  dl: el => { const c = curCase(), k = el.dataset.doc, v = +el.dataset.v; const src = k === "yeu-cau" ? reqToMd(c.req.find(x => x.v === v)) : c.docs[k].versions.find(x => x.v === v).src; download(`${k}-v${v}.md`, src); toast(`Đã tải ${k}-v${v}.md`); },
+  "dl-all": () => { const c = curCase(); const parts = [reqToMd(confirmedReq(c)), ...Object.values(c.docs).map(d => d.versions.at(-1).src)]; download(`${c.id}-tai-lieu.md`, parts.join("\n\n---\n\n")); toast("Đã tải cả gói tài liệu"); },
+  mount: () => openModal({ title: "Gắn thư mục trên máy", ok: "Gắn (chỉ đọc)", body: `<div class="field"><label for="mp">Đường dẫn thư mục <span class="req" aria-hidden="true">*</span></label><input class="input mono" id="mp" name="path" placeholder="~/Tài liệu/du-an" aria-describedby="h-path e-path" spellcheck="false"><span id="h-path" class="hint">Agent đọc trực tiếp, không chép. Liên kết trỏ ra ngoài thư mục này bị từ chối.</span><span id="e-path" class="err-msg" hidden></span></div>`,
+    onSubmit: (fd, f) => { const p = (fd.get("path") || "").trim(); if (!fieldError(f, "path", p ? (/^(\/|~)/.test(p) ? "" : "Nhập đường dẫn đầy đủ, bắt đầu bằng / hoặc ~.") : "Nhập đường dẫn thư mục.")) return false; curCase().inputs.push({ name: p.replace(/\/?$/, "/"), kind: "folder", src: "Thư mục gắn", size: "—", at: now() }); render(); toast("Đã gắn thư mục, chỉ đọc"); } }),
+  "view-input": el => { const x = curCase().inputs[+el.dataset.i]; openModal({ title: esc(x.name), ok: "", cancel: "Đóng", wide: !!x.text, body: x.text ? `<pre class="log" style="height:auto;max-height:50vh">${esc(x.text)}</pre>` : `<p class="muted">${x.kind === "folder" ? "Thư mục gắn chỉ đọc. Bản thật sẽ liệt kê file bên trong." : "Bản thật sẽ xem nhanh được file văn bản. File này là mô phỏng."}</p>` }); },
+  "rm-input": el => { const c = curCase(), i = +el.dataset.i, x = c.inputs[i]; c.inputs.splice(i, 1); render(); toast(`Đã gỡ ${esc(x.name)}`, () => { c.inputs.splice(i, 0, x); render(); }); },
+  "sel-agent": el => { S.agentSel = el.dataset.id; render(); },
+  "restore-persona": el => { const a = AG(S.agentSel), v = +el.dataset.v; a.ver += 1; S.personaHist[a.id].push({ v: a.ver, at: "Vừa xong", why: `Khôi phục nội dung v${v}` }); render(); toast(`Đã khôi phục nội dung v${v} thành v${a.ver}`); },
+  "reset-persona": () => { const a = AG(S.agentSel); a.ver += 1; S.personaHist[a.id].push({ v: a.ver, at: "Vừa xong", why: "Về bản mặc định" }); render(); toast("Đã về bản mặc định (lưu thành phiên bản mới)"); },
+  "wf-up": el => { const i = +el.dataset.i; [S.wf[i - 1], S.wf[i]] = [S.wf[i], S.wf[i - 1]]; render(true); },
+  "wf-down": el => { const i = +el.dataset.i; [S.wf[i + 1], S.wf[i]] = [S.wf[i], S.wf[i + 1]]; render(true); },
+  "wf-rm": el => { const i = +el.dataset.i, w = S.wf[i]; S.wf.splice(i, 1); render(true); toast(`Đã xóa bước “${w.name}”`, () => { S.wf.splice(i, 0, w); render(true); }); },
+  "wf-add": () => openModal({ title: "Thêm bước", ok: "Thêm", body: `<div class="field"><label for="ws-name">Tên bước</label><input class="input" id="ws-name" name="name" value="Bước mới" aria-describedby="e-name"><span id="e-name" class="err-msg" hidden></span></div><div class="field"><label for="ws-agent">Agent</label><select class="select" id="ws-agent" name="agent">${AGENTS.map(a => `<option value="${a.id}">${a.name}</option>`).join("")}</select></div>`,
+    onSubmit: (fd, f) => { const n = fd.get("name").trim(); if (!fieldError(f, "name", n ? "" : "Đặt tên cho bước.")) return false; S.wf.push({ key: "b" + Date.now(), name: n, agent: fd.get("agent"), kind: "work", out: "phan-tich", maxFix: 2 }); render(true); } }),
+  "wf-save": () => toast("Đã lưu quy trình cho hồ sơ này. Áp dụng từ lượt chạy sau."),
+  "wf-save-tpl": () => toast("Đã lưu thành mẫu quy trình mới"),
+  "check-engines": el => { const box = $("#eng-res"); el.disabled = true; box.innerHTML = `<span class="badge t-run">${ic("loader", "spin")}Đang kiểm tra…</span>`;
+    setTimeout(() => { el.disabled = false; box.innerHTML = `<div class="crit">${ENGINES.map(e => `<div class="crit-row ok">${ic("check")}<div><b>${e.id}</b><p>${e.note}</p></div></div>`).join("")}</div>`; }, 900); },
+  "change-pw": () => openModal({ title: "Đổi mật khẩu", ok: "Lưu", body: `<div class="field"><label for="op">Mật khẩu hiện tại</label><input class="input" type="password" id="op" autocomplete="current-password"></div><div class="field"><label for="np">Mật khẩu mới</label><input class="input" type="password" id="np" autocomplete="new-password"><span class="hint">Dán từ trình quản lý mật khẩu được.</span></div>`, onSubmit: () => toast("Đã đổi mật khẩu (mô phỏng)") }),
+  "toggle-pw": el => { const i = $("#pw"); const show = i.type === "password"; i.type = show ? "text" : "password"; el.setAttribute("aria-pressed", show); el.setAttribute("aria-label", show ? "Ẩn mật khẩu" : "Hiện mật khẩu"); },
+};
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]"); if (!el) return;
+  const a = el.dataset.act; if (!ACT[a]) return;
+  if (el.tagName === "INPUT") { ACT[a](el, e); return; }
+  if (el.tagName === "A" && a !== "trace" && a !== "toc") return;
+  ACT[a](el, e);
+});
+document.addEventListener("change", e => {
+  const el = e.target, k = el.dataset.change; if (!k) { if (el.dataset.act && ACT[el.dataset.act] && el.tagName === "INPUT") {} return; }
+  const c = curCase(), r = R();
+  if (k === "scenario") { S.scn = el.value; const i = S.cases.findIndex(x => x.id === "hs-1"); const keep = S.cases[i]; const fresh = mkMainCase(); fresh.name = keep.name; if (S.scn === "stale") { fresh.req.push({ ...fresh.req[2], v: 4, at: "11:20", why: "Bạn thêm yêu cầu bán bánh mì buổi sáng", confirmed: true, items: [...fresh.req[2].items.map(x => [...x]), ["YC-7", "Bán kèm bánh mì buổi sáng"]] }); fresh.req[2].confirmed = false; } S.cases[i] = fresh; render(true); toast("Đã chuyển tình huống: " + SCN[S.scn].label); }
+  else if (k === "ver") { const q = r.q; q.set("v", el.value); location.hash = `#/ho-so/${c.id}/tai-lieu?${q}`; }
+  else if (k === "cmp-a" || k === "cmp-b") { const q = r.q; q.set(k.slice(4), el.value); q.set("tab", "diff"); location.hash = `#/ho-so/${c.id}/tai-lieu?${q}`; }
+  else if (k === "attach") { S.attach.push(...[...el.files].map(f => f.name)); render(); $("#msg")?.focus(); }
+  else if (k === "upload") { addFiles(c, el.files); }
+  else if (k === "wf-agent") S.wf[+el.dataset.i].agent = el.value, render(true);
+  else if (k === "wf-out") S.wf[+el.dataset.i].out = el.value, render(true);
+  else if (k === "wf-fix") S.wf[+el.dataset.i].maxFix = Math.max(0, Math.min(5, +el.value || 0));
+  else if (k === "wf-star") { S.wf[+el.dataset.i].star = el.checked; render(true); }
+});
+function addFiles(c, files) {
+  const list = [...files]; if (!list.length) return;
+  list.forEach(f => c.inputs.push({ name: f.name, kind: "file", src: "Tải lên", size: f.size > 1024 * 1024 ? (f.size / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(f.size / 1024)) + " KB", at: now() }));
+  render(); toast(`Đã thêm ${list.length} file, agent chỉ đọc`);
+}
+document.addEventListener("input", e => { if (e.target.dataset.input === "case-query") { S.caseQuery = e.target.value; const pos = e.target.selectionStart; render(); const q = $("#q"); q.focus(); q.setSelectionRange(pos, pos); } });
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.body.classList.contains("nav-open")) document.body.classList.remove("nav-open");
+  if (e.target.id === "msg" && e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); }
+  if (e.target.id === "drop" && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.target.querySelector("input").click(); }
+});
+["dragover", "dragleave", "drop"].forEach(t => document.addEventListener(t, e => {
+  const d = e.target.closest && e.target.closest("[data-drop]"); if (!d) return; e.preventDefault();
+  d.classList.toggle("is-over", t === "dragover");
+  if (t === "drop") addFiles(curCase(), e.dataTransfer.files);
+}));
+document.addEventListener("submit", e => {
+  const f = e.target, k = f.dataset.form; if (!k) return; e.preventDefault();
+  if (k === "send") sendMsg(f);
+  if (k === "edit-req") { const c = curCase(), lr = latestReq(c), fd = new FormData(f);
+    c.req.push({ ...lr, v: lr.v + 1, at: now(), by: "Bạn", why: "Bạn sửa tay", confirmed: false, ctx: fd.get("ctx"), goal: fd.get("goal"), items: lr.items.map(([id, t]) => [id, (fd.get(id) || t).trim()]) });
+    S.editReq = null; render(); toast(`Đã lưu thành v${lr.v + 1}, chưa xác nhận`); }
+  if (k === "persona") { const fd = new FormData(f), a = AG(S.agentSel);
+    const ok1 = fieldError(f, "guide", (fd.get("guide") || "").trim() ? "" : "Chỉ dẫn không được để trống; agent cần quy tắc để làm việc.");
+    const ok2 = fieldError(f, "name", (fd.get("name") || "").trim() ? "" : "Nhập tên hiển thị.");
+    if (!ok1 || !ok2) return;
+    Object.assign(a, { name: fd.get("name").trim(), engine: fd.get("engine"), role: fd.get("role"), voice: fd.get("voice"), goal: fd.get("goal"), guide: fd.get("guide").trim() }); a.ver++;
+    S.personaHist[a.id].push({ v: a.ver, at: "Vừa xong", why: "Bạn sửa persona" }); render(); toast(`Đã lưu persona ${esc(a.name)} v${a.ver}. Áp dụng từ lượt chạy sau.`); }
+  if (k === "settings") toast("Đã lưu cài đặt");
+  if (k === "login") { location.hash = "#/ho-so"; }
+});
+function sendMsg(f) {
+  const c = curCase(), t = f.msg.value.trim();
+  if (S.typing) return; // chống gửi trùng
+  if (!t && !S.attach.length) { f.msg.focus(); return; }
+  const att = S.attach.splice(0);
+  c.msgs.push({ from: "me", t: now(), text: t || "(gửi file)", att });
+  att.forEach(n => c.inputs.push({ name: n, kind: "file", src: "Đính kèm tin nhắn", size: "—", at: now() }));
+  const queued = c.steps.some(s => s.state === "running");
+  S.typing = { caseId: c.id, queued }; render();
+  setTimeout(() => { if (S.typing) { S.typing.queued = false; if (R().page === "tro-chuyen") render(); } }, queued ? 1600 : 0);
+  setTimeout(() => {
+    S.typing = null;
+    const lr = latestReq(c);
+    if (!lr) {
+      c.req.push({ v: 1, at: now(), by: "Người tiếp nhận", why: "Sau lượt trả lời đầu tiên", confirmed: false, ctx: c.desc, goal: "Chưa rõ, cần hỏi thêm.", items: [["YC-1", t.slice(0, 120) || "Theo file bạn gửi"]], cons: [], out: [], q: ["Bạn muốn đạt kết quả này trong bao lâu?", "Ngân sách dự kiến bao nhiêu?"] });
+      c.msgs.push({ from: "tn", t: now(), text: "Mình đã ghi YC-1 vào bản yêu cầu bên phải. Cho mình hỏi thêm 2 ý: bạn muốn đạt kết quả trong bao lâu, và ngân sách dự kiến bao nhiêu?" });
+    } else {
+      const n = lr.items.length + 1, id = "YC-" + n;
+      c.req.push({ ...lr, v: lr.v + 1, at: now(), by: "Người tiếp nhận", why: "Bạn bổ sung trong hội thoại", confirmed: false, items: [...lr.items.map(x => [...x]), [id, t.slice(0, 120) || "Theo file bạn gửi"]] });
+      const cr = confirmedReq(c), done = [2, 3].filter(k => ["passed", "needs_user"].includes(c.steps[k].state)).length;
+      c.msgs.push({ from: "tn", t: now(), text: `Mình đã ghi thêm ${id}. Bản yêu cầu giờ là v${lr.v + 1}, chưa xác nhận.` + (cr && done ? ` Nếu bạn xác nhận v${lr.v + 1}, ${done} tài liệu đã làm sẽ được đánh dấu Cần làm lại.` : " Khi thấy đúng ý, bạn bấm Xác nhận.") });
+    }
+    if (R().page === "tro-chuyen") render(); else updateBadges();
+  }, queued ? 2600 : 1300);
+}
+
+/* ---------- Khởi động ---------- */
+window.addEventListener("hashchange", () => { document.body.classList.remove("nav-open"); closeModal(); render(); });
+render();
+setInterval(tick, 750);
+</script>
+</body>
+</html>

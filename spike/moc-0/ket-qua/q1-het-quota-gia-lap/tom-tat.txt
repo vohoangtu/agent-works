@@ -1,0 +1,6 @@
+lan_thu=q1-het-quota-gia-lap
+engine=het-quota
+them=
+ma_thoat=1
+giay=0.0
+stdout_dong=7 stderr_dong=1

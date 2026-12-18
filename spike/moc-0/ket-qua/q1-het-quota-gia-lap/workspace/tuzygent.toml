@@ -1,0 +1,5 @@
+# Mốc 0: engine giả lập hết hạn mức (GIẢ LẬP, không phải lỗi thật của nhà cung cấp).
+[engines.het-quota]
+kind = "generic"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/het-quota.sh"
+args = ["{prompt}"]

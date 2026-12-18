@@ -1,0 +1,6 @@
+lan_thu=v5-agy-mot-buoc
+engine=antigravity
+them=--engines-config /home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/cau-hinh/studio.toml --single-step --readonly-path inputs --max-retries 0 --summary-json --verify file: conversation/tra-loi.md --verify contains: conversation/yeu-cau.md | YC-1
+ma_thoat=124
+giay=241.2
+stdout_dong=20 stderr_dong=113

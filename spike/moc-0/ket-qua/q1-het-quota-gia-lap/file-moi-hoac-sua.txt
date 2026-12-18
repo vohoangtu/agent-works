@@ -1,0 +1,2 @@
+./memory/scratchpad.md
+./storage/persona_memory/memory.sqlite3

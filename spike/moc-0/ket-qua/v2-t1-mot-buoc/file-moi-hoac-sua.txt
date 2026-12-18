@@ -1,0 +1,6 @@
+./conversation/tra-loi.md
+./conversation/yeu-cau.md
+./memory/scratchpad.md
+./storage/persona_memory/default/tiep-nhan/COMPETENCE.md
+./storage/persona_memory/default/tiep-nhan/LEARNING_STRATEGIES.md
+./storage/persona_memory/memory.sqlite3

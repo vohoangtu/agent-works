@@ -1,0 +1,6 @@
+lan_thu=t1-claude-mac-dinh
+engine=claude
+them=
+ma_thoat=0
+giay=235.6
+stdout_dong=24 stderr_dong=0

@@ -1,0 +1,15 @@
+# Mốc 0 (vòng 4): kiểm tra đăng nhập nào vào sandbox của engine nào, với mount mặc định của ~/.tuzygent/engines.toml.
+# File này KHÔNG có [security], nên dùng nguyên mount và biến môi trường toàn cục (gồm ~/.gemini).
+# Cả ba engine đều chạy script dò gia-lap/thu-antigravity.sh (chỉ liệt kê đường dẫn), không chạy agy, claude hay codex thật.
+[engines.thu-generic]
+kind = "generic"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/thu-antigravity.sh"
+args = ["{prompt}"]
+
+[engines.thu-claude]
+kind = "claude_code"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/thu-antigravity.sh"
+
+[engines.thu-agy]
+kind = "antigravity"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/thu-antigravity.sh"

@@ -1,0 +1,1 @@
+Error: CLI execution error: Mission did not complete: Planning failed after two attempts: Planner exited with code 1

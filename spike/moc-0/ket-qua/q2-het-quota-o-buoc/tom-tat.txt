@@ -1,0 +1,6 @@
+lan_thu=q2-het-quota-o-buoc
+engine=het-quota-buoc
+them=
+ma_thoat=1
+giay=0.0
+stdout_dong=52 stderr_dong=1

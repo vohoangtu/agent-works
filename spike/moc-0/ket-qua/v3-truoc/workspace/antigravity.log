@@ -1,0 +1,6 @@
+agy_tren_PATH=khong
+khong: /home/vohoangtu/.local/bin/agy
+co: /root/.gemini
+khong: /home/vohoangtu/.gemini
+co: /root/.claude
+co: /root/.codex

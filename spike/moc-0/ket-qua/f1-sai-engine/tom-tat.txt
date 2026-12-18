@@ -1,0 +1,6 @@
+lan_thu=f1-sai-engine
+engine=khong-ton-tai
+them=
+ma_thoat=1
+giay=0.0
+stdout_dong=5 stderr_dong=1

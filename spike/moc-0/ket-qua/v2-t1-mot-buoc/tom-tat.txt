@@ -1,0 +1,6 @@
+lan_thu=v2-t1-mot-buoc
+engine=claude
+them=--engines-config /home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/cau-hinh/studio.toml --single-step --readonly-path inputs --max-retries 0 --summary-json --verify file: conversation/tra-loi.md --verify contains: conversation/yeu-cau.md | YC-1
+ma_thoat=0
+giay=36.7
+stdout_dong=18 stderr_dong=0

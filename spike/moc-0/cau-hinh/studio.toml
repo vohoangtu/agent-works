@@ -1,0 +1,60 @@
+# Mốc 0 (vòng 2, mở khóa Antigravity ở vòng 5): cấu hình engine Studio truyền bằng --engines-config, nằm NGOÀI workspace nên agent không sửa được.
+
+# Antigravity: đã mở khóa (2026-12-11). Điều khoản cho gọi `agy -p` nguyên bản như agent con; cấm dùng token
+# đăng nhập của nó trong phần mềm khác, cấm biến nó thành proxy mô hình thô, cấm dùng chung tài khoản.
+# Tuzygent (từ vòng 4) tự giữ các điều này: đăng nhập Antigravity chỉ vào sandbox của antigravity, và antigravity
+# không nhận lời gọi lập kế hoạch hay sửa lỗi dạng JSON. Studio vẫn luôn truyền --engine rõ ràng.
+# 1. Thiếu --engine thì dùng claude, không rơi về antigravity (mặc định của ~/.tuzygent/engines.toml).
+[defaults]
+engine = "claude"
+sandbox_driver = "bubblewrap"
+
+[model_routing]
+enabled = false
+
+# 2. Mỗi đăng nhập chỉ vào sandbox của engine sở hữu nó (khóa engines).
+#    Danh sách này thay hẳn danh sách trong ~/.tuzygent/engines.toml.
+[security]
+mount_credentials = [
+    { source = "~/.codex/auth.json", target = "/root/.codex/auth.json", readonly = true, engines = ["codex"] },
+    { source = "~/.claude", target = "/root/.claude", readonly = true, engines = ["claude"] },
+    # Antigravity cần ghi trạng thái vào thư mục riêng. Đăng nhập bằng agy trong cùng môi trường
+    # cách ly qua spike/moc-0/dang-nhap-agy-sandbox.sh.
+    { source = "~/.tuzygent/antigravity-home/.gemini", target = "/root/.gemini", readonly = false, engines = ["antigravity"] },
+    { source = "~/.tuzygent/antigravity-home/.config/antigravity", target = "/root/.config/antigravity", readonly = false, engines = ["antigravity"] },
+]
+# ANTIGRAVITY_*, AGY_*, GEMINI_* chỉ vào sandbox antigravity (Tuzygent tự lọc).
+allowed_env_vars = ["CODEX_API_KEY", "CODEX_BIN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "OLLAMA_HOST", "GEMINI_API_KEY", "ANTIGRAVITY_API_KEY"]
+
+# 3. Antigravity: binary agy chính thức, không sửa.
+[engines.antigravity]
+kind = "antigravity"
+binary_path = "/home/vohoangtu/.local/bin/agy"
+
+# Engine claude dựng sẵn, chỉ thêm quyền sửa file.
+[engines.claude]
+permission_mode = "acceptEdits"
+
+# GIẢ LẬP hết hạn mức ở bước lập kế hoạch (không phải lỗi thật của nhà cung cấp).
+[engines.het-quota]
+kind = "generic"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/het-quota.sh"
+args = ["{prompt}"]
+
+# GIẢ LẬP hết hạn mức ở bước thực thi.
+[engines.het-quota-buoc]
+kind = "generic"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/het-quota-buoc.sh"
+args = ["{prompt}"]
+
+# Thử ghi vào inputs/ từ trong sandbox.
+[engines.thu-ghi]
+kind = "generic"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/thu-ghi.sh"
+args = ["{prompt}"]
+
+# Thử xem sandbox có với tới Antigravity không (chỉ liệt kê đường dẫn).
+[engines.thu-antigravity]
+kind = "generic"
+binary_path = "/home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/gia-lap/thu-antigravity.sh"
+args = ["{prompt}"]

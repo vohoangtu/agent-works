@@ -1,0 +1,6 @@
+# Mốc 0: engine "generic" bọc claude CLI, thêm quyền sửa file (acceptEdits) mà engine claude dựng sẵn không có.
+# Dùng output text vì engine generic không bóc trường "result" của JSON (output_parser bị bỏ qua).
+[engines.claude-ghi]
+kind = "generic"
+binary_path = "/home/vohoangtu/.local/state/omarchy/agent-accounts/bin/claude"
+args = ["-p", "{prompt}", "--output-format", "text", "--permission-mode", "acceptEdits"]

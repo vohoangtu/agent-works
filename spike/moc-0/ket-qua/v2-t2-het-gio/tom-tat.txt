@@ -1,0 +1,6 @@
+lan_thu=v2-t2-het-gio
+engine=claude
+them=--engines-config /home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/cau-hinh/studio.toml --single-step --max-retries 1 --summary-json --verify file: conversation/tra-loi.md
+ma_thoat=124
+giay=20.0
+stdout_dong=28 stderr_dong=2

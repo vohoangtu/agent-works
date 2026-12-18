@@ -1,0 +1,6 @@
+lan_thu=v4-thu-claude
+engine=thu-claude
+them=--engines-config /home/vohoangtu/Projects/AgentWorkspace/spike/moc-0/cau-hinh/thu-pham-vi-dang-nhap.toml --max-retries 1
+ma_thoat=0
+giay=0.0
+stdout_dong=15 stderr_dong=0

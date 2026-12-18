@@ -1,0 +1,1 @@
+Error: Socket timeout during CLI operation

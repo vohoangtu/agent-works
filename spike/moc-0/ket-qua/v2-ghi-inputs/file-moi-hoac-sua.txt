@@ -1,0 +1,4 @@
+./memory/scratchpad.md
+./storage/persona_memory/memory.sqlite3
+./tuzygent.toml
+./vi-tri.log

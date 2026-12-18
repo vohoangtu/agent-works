@@ -820,7 +820,10 @@ fn assess(db: &Connection, case_id: Uuid) -> Result<Vec<StepState>> {
     }
     if !busy {
         for index in 0..states.len() {
-            states[index].held = states[index].current && pauses_at(db, case_id, &states, index)?;
+            // Once the reviewer was asked, even in vain, the owner decides instead.
+            let asked = states[index].judgement == Some(Judgement::Unreviewed);
+            states[index].held =
+                states[index].current && !asked && pauses_at(db, case_id, &states, index)?;
         }
     }
     Ok(states)

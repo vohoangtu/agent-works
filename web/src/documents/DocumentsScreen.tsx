@@ -11,6 +11,7 @@ import {
 import { CaseHeader, caseHref } from '../CaseHeader.tsx';
 import { useApi } from '../context.ts';
 import { download } from '../download.ts';
+import { barKind, stillWriting, type SentChange } from './decide.ts';
 import { formatTime } from '../format.ts';
 import { Icon, type IconName } from '../Icon.tsx';
 import { Markdown } from '../Markdown.tsx';
@@ -62,7 +63,7 @@ export function DocumentsScreen({ caseId }: { caseId: string }) {
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const [sent, setSent] = useState(false);
+  const [sentChange, setSent] = useState<SentChange | null>(null);
 
   // New versions come with a new status of their step.
   const changes = progress?.steps
@@ -157,6 +158,9 @@ export function DocumentsScreen({ caseId }: { caseId: string }) {
     state !== undefined &&
     state.status !== 'stale' &&
     current.version === versions[0]?.version;
+  const sent =
+    state !== undefined &&
+    stillWriting(sentChange, state.step, versions[0]?.version ?? 0, state.run?.status);
 
   return (
     <div className="page">
@@ -214,7 +218,7 @@ export function DocumentsScreen({ caseId }: { caseId: string }) {
               onRevise={(note) =>
                 void act(async () => {
                   await api.revise(caseId, state.step, note, crypto.randomUUID());
-                  setSent(true);
+                  setSent({ step: state.step, version: versions[0]?.version ?? 0 });
                 })
               }
             />
@@ -408,8 +412,9 @@ function DecideBar({
     );
   }
   // At a pause the later documents do not exist yet: the owner may only ask for a change.
-  const holding = !progress.decidable && state.held;
-  if ((!progress.decidable && !holding) || sent) return null;
+  const kind = barKind(progress.decidable, state.held);
+  if (!kind || sent) return null;
+  const holding = kind === 'held';
   const note = holding
     ? 'Reviewer chưa chấm. Bạn xem rồi yêu cầu sửa, hoặc chạy tiếp ở màn Tiến trình.'
     : state.report_passed === false

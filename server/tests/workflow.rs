@@ -1175,3 +1175,42 @@ async fn the_software_team_runs_through_without_pauses() {
     run(&fixture, &studio, case, "mot", None).await;
     assert_eq!(settled(&fixture, &studio, case).await, ["passed"; 5]);
 }
+
+#[tokio::test]
+async fn a_pause_ends_once_the_reviewer_was_asked_even_without_a_report() {
+    let fixture = Fixture::new();
+    let studio = fixture.open(15);
+    let case = confirmed_case(&fixture, &studio, "chấm-hỏng").await;
+    pause_at(&fixture, &studio, case, "strategy").await;
+    run(&fixture, &studio, case, "chay", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["done", "done"]);
+    run(&fixture, &studio, case, "cham", None).await;
+    assert_eq!(
+        settled(&fixture, &studio, case).await,
+        ["unreviewed", "unreviewed"]
+    );
+    assert_eq!(held(&fixture, &studio, case).await, [false, false]);
+}
+
+#[tokio::test]
+async fn a_rejected_middle_step_is_fixed_without_stopping_at_its_pause() {
+    let fixture = Fixture::new();
+    let studio = fixture.open(15);
+    let case = confirmed_case(&fixture, &studio, "chê-phân-tích").await;
+    pause_at(&fixture, &studio, case, "analysis").await;
+    run(&fixture, &studio, case, "chay", None).await;
+    assert_eq!(settled(&fixture, &studio, case).await, ["done", "waiting"]);
+    run(&fixture, &studio, case, "chay-tiep", None).await;
+    assert_eq!(
+        settled(&fixture, &studio, case).await,
+        ["needs_user", "passed"]
+    );
+    assert_eq!(
+        versions(&fixture, &studio, case, "analysis").await,
+        [3, 2, 1]
+    );
+    assert_eq!(
+        versions(&fixture, &studio, case, "strategy").await,
+        [3, 2, 1]
+    );
+}

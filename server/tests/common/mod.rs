@@ -202,6 +202,9 @@ case "$goal" in
     for target in $judged; do
       kind=${target%%-*}
       first=$ok
+      if [ "$kind" = analysis ] && grep -q 'chê-phân-tích' "$requirement"; then
+        first='{"passed":false,"reason":"Thiếu ca sử dụng."}'
+      fi
       if [ "$kind" = strategy ] && grep -q 'khó-tính' "$requirement"; then
         first='{"passed":false,"reason":"Thiếu phương án rẻ."}'
       fi

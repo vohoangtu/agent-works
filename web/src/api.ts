@@ -214,7 +214,16 @@ export interface Conversation {
 }
 
 /** The document template of a step. */
-export type Kind = 'analysis' | 'strategy' | 'market' | 'campaign' | 'channel';
+export type Kind =
+  | 'analysis'
+  | 'strategy'
+  | 'market'
+  | 'campaign'
+  | 'channel'
+  | 'backlog'
+  | 'architecture'
+  | 'design'
+  | 'plan';
 
 /** A document step: its template, with `-2`, `-3`… when a case has more than one. */
 export type Step = string;
@@ -337,6 +346,7 @@ const TEAM_NAMES: Record<string, string> = {
   'tu-van': 'Tư vấn',
   marketing: 'Marketing',
   social: 'Social',
+  'phan-mem': 'Phần mềm',
 };
 
 export const teamName = (team: string) => TEAM_NAMES[team] ?? team;

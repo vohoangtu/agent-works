@@ -24,7 +24,7 @@ AgentWorkspace
 ├── M6 Tài liệu đầu ra ......... CN-36 → CN-40
 ├── M7 Nghiệm thu .............. CN-41 → CN-46
 ├── M8 Đội và persona .......... CN-47 → CN-51
-└── M9 Hệ thống ................ CN-52 → CN-57
+└── M9 Hệ thống ................ CN-52 → CN-58
 ```
 
 ## 3. Danh sách chức năng
@@ -134,6 +134,7 @@ Bạn không thao tác trực tiếp với lượt chạy, nhưng mọi chức n
 | CN-55 | Báo việc chờ bạn | Dấu hiệu trên web (số đếm, tiêu đề tab) khi có bước chờ xác nhận, chờ quyết định, tạm dừng | Bản đầu |
 | CN-56 | Che bí mật | Mật khẩu, khóa trong log và tài liệu hiển thị bị che | Bản đầu |
 | CN-57 | Xuất HTML, PDF, Word; thông báo Telegram; đội ngành khác | Theo mục "Sau bản đầu" của `PLAN.md` | Sau |
+| CN-58 | Đội Phần mềm | Phân tích nghiệp vụ → Backlog → Kiến trúc → Thiết kế kỹ thuật → Kế hoạch dự án. Đọc mã gắn vào hồ sơ (chỉ đọc), không viết mã. Dừng sau Backlog và Kiến trúc để bạn xem và yêu cầu sửa | Sau |
 
 ## 4. Luồng sử dụng chính
 

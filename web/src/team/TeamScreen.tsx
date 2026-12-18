@@ -18,6 +18,10 @@ const SLOT_AVATAR: Record<string, [string, string]> = {
   market: ['TT', 'a2'],
   campaign: ['CD', 'a3'],
   channel: ['ND', 'a3'],
+  backlog: ['PO', 'a2'],
+  architecture: ['SA', 'a3'],
+  design: ['TL', 'a3'],
+  plan: ['PM', 'a2'],
   reviewer: ['RV', 'a4'],
 };
 

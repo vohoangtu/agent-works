@@ -12,3 +12,10 @@ test('every team template names its step and its file', () => {
   assert.equal(fileOf('channel'), 'kenh-noi-dung');
   assert.equal(fileOf('market-2'), 'thi-truong-2');
 });
+
+test('the software team documents have their own files', () => {
+  assert.equal(fileOf('backlog'), 'backlog');
+  assert.equal(fileOf('architecture'), 'kien-truc');
+  assert.equal(fileOf('design-2'), 'thiet-ke-ky-thuat-2');
+  assert.equal(fileOf('plan'), 'ke-hoach-du-an');
+});

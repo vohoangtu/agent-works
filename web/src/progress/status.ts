@@ -64,6 +64,10 @@ const FILE_STEMS: Record<Kind, string> = {
   market: 'thi-truong',
   campaign: 'chien-dich',
   channel: 'kenh-noi-dung',
+  backlog: 'backlog',
+  architecture: 'kien-truc',
+  design: 'thiet-ke-ky-thuat',
+  plan: 'ke-hoach-du-an',
 };
 
 /** The template of a step, from its name (`analysis`, `strategy-2`…). */

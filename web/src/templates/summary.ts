@@ -24,6 +24,10 @@ export const STEP_TITLES: Record<Kind, string> = {
   market: 'Nghiên cứu thị trường',
   campaign: 'Kế hoạch chiến dịch',
   channel: 'Kế hoạch kênh và nội dung',
+  backlog: 'Backlog sản phẩm',
+  architecture: 'Kiến trúc giải pháp',
+  design: 'Thiết kế kỹ thuật',
+  plan: 'Kế hoạch dự án',
 };
 
 /** The owner's name of a saved step, or its template's title. */

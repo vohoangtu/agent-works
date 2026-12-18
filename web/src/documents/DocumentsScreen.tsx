@@ -210,6 +210,7 @@ export function DocumentsScreen({ caseId }: { caseId: string }) {
               sent={sent}
               onDecide={(accept) => void act(() => api.decide(caseId, accept))}
               teamHref={caseHref(caseId, 'team')}
+              progressHref={caseHref(caseId, 'progress')}
               onRevise={(note) =>
                 void act(async () => {
                   await api.revise(caseId, state.step, note, crypto.randomUUID());
@@ -369,6 +370,7 @@ interface DecideProps {
   sent: boolean;
   onDecide: (accept: boolean) => void;
   onRevise: (note: string) => void;
+  progressHref: string;
   /** Where agents draw lessons from accepted documents (CN-51). */
   teamHref: string;
 }
@@ -383,6 +385,7 @@ function DecideBar({
   sent,
   onDecide,
   onRevise,
+  progressHref,
   teamHref,
 }: DecideProps) {
   const [revising, setRevising] = useState(false);
@@ -404,9 +407,12 @@ function DecideBar({
       </div>
     );
   }
-  if (!progress.decidable || sent) return null;
-  const note =
-    state.report_passed === false
+  // At a pause the later documents do not exist yet: the owner may only ask for a change.
+  const holding = !progress.decidable && state.held;
+  if ((!progress.decidable && !holding) || sent) return null;
+  const note = holding
+    ? 'Reviewer chưa chấm. Bạn xem rồi yêu cầu sửa, hoặc chạy tiếp ở màn Tiến trình.'
+    : state.report_passed === false
       ? 'Reviewer chưa đạt sau các lần tự sửa. Bạn vẫn quyết định được.'
       : state.status === 'unreviewed'
         ? 'Reviewer chưa chấm xong, tài liệu Chưa nghiệm thu. Bạn có thể quyết định luôn.'
@@ -416,9 +422,12 @@ function DecideBar({
       <Icon name="bell" />
       <div className="grow">
         <b>
-          Đến lượt bạn: {state.title} v{version}
+          {holding ? 'Đang dừng chờ bạn' : 'Đến lượt bạn'}: {state.title} v{version}
         </b>
-        <p>{note} Chấp nhận hoặc Bỏ áp dụng cho cả bộ tài liệu.</p>
+        <p>
+          {note}
+          {!holding && ' Chấp nhận hoặc Bỏ áp dụng cho cả bộ tài liệu.'}
+        </p>
         {revising ? (
           <ReviseForm
             disabled={!canRevise}
@@ -430,15 +439,17 @@ function DecideBar({
           />
         ) : (
           <div className="btn-row">
-            <button
-              type="button"
-              className="btn primary"
-              disabled={busy}
-              onClick={() => onDecide(true)}
-            >
-              <Icon name="check" />
-              Chấp nhận
-            </button>
+            {!holding && (
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy}
+                onClick={() => onDecide(true)}
+              >
+                <Icon name="check" />
+                Chấp nhận
+              </button>
+            )}
             <button
               type="button"
               className="btn"
@@ -451,16 +462,24 @@ function DecideBar({
               <Icon name="pencil" />
               Yêu cầu sửa
             </button>
-            <span className="spacer" />
-            <button
-              type="button"
-              className="btn danger"
-              disabled={busy}
-              onClick={() => onDecide(false)}
-            >
-              <Icon name="x" />
-              Bỏ
-            </button>
+            {holding ? (
+              <a className="btn ghost" href={progressHref}>
+                Mở Tiến trình
+              </a>
+            ) : (
+              <>
+                <span className="spacer" />
+                <button
+                  type="button"
+                  className="btn danger"
+                  disabled={busy}
+                  onClick={() => onDecide(false)}
+                >
+                  <Icon name="x" />
+                  Bỏ
+                </button>
+              </>
+            )}
           </div>
         )}
       </div>

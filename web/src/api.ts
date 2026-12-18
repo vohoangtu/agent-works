@@ -256,6 +256,8 @@ export interface StepState {
   document: DocumentInfo | null;
   /** The reviewer's conclusion about an up-to-date document. */
   report_passed: boolean | null;
+  /** The workflow waits here for the owner to read a fresh document. */
+  held: boolean;
 }
 
 export interface Progress {

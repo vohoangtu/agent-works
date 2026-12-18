@@ -33,6 +33,7 @@ function progress(confirmed: number | null, ...statuses: StepStatus[]): Progress
     run: status === 'running' ? run(`run-${index}`, 'running') : null,
     document: null,
     report_passed: null,
+    held: false,
   }));
   return {
     confirmed_version: confirmed,
